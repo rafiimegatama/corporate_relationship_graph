@@ -9,10 +9,11 @@ import type { RelationshipStatus, RelationshipType } from "@/lib/enums";
 export const dynamic = "force-dynamic";
 
 export default async function RelationshipsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { relationshipType?: string; status?: string; includeHistory?: string };
+  searchParams: Promise<{ relationshipType?: string; status?: string; includeHistory?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const result = await findRelationships({
     relationshipType: searchParams.relationshipType as RelationshipType | undefined,
     status: searchParams.status as RelationshipStatus | undefined,

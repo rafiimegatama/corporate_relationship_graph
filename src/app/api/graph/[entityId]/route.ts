@@ -8,8 +8,9 @@ function parseCsv<T extends string>(value: string | null): T[] | undefined {
   return value.split(",").map((v) => v.trim()) as T[];
 }
 
-export async function GET(request: Request, { params }: { params: { entityId: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ entityId: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     getCurrentSession(request);
     const { searchParams } = new URL(request.url);
     const asOfDateParam = searchParams.get("asOfDate");

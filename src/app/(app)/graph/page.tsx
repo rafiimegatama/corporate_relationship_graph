@@ -3,8 +3,9 @@ import { GraphExplorer } from "@/components/graph/GraphExplorer";
 
 export const dynamic = "force-dynamic";
 
-export default function GraphPage({ searchParams }: { searchParams: { focus?: string } }) {
-  const session = requireSession();
+export default async function GraphPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ focus?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  const session = await requireSession();
   return (
     <div>
       <h1 className="mb-3 text-xl font-semibold text-[var(--color-text)]">Graph Explorer</h1>

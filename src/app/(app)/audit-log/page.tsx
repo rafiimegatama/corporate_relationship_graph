@@ -9,7 +9,8 @@ function formatDateTime(d: Date): string {
   return new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export default async function AuditLogPage({ searchParams }: { searchParams: { entityType?: string; entityId?: string } }) {
+export default async function AuditLogPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ entityType?: string; entityId?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const entityType = searchParams.entityType && AUDIT_ENTITY_TYPES.includes(searchParams.entityType as AuditEntityType) ? (searchParams.entityType as AuditEntityType) : undefined;
   const entries = await prisma.auditLog.findMany({
     where: { entityType, entityId: searchParams.entityId },

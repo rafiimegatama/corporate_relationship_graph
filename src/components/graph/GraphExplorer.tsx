@@ -123,7 +123,16 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
     [depth, asOfDate, selectedTypes, selectedStatuses, setNodes, setEdges]
   );
 
+  // Genuine "fetch data when dependencies change" effect (React's own
+  // documented valid use of useEffect), not a derived-state anti-pattern —
+  // it must refetch on the focus entity AND on any of the four filter
+  // controls (depth/asOfDate/type/status, all folded into the loadGraph
+  // useCallback dependency array above). loadGraph's first line calls
+  // setLoading(true), which is what react-hooks/set-state-in-effect flags;
+  // there's no derived-state equivalent for "refetch from five independent
+  // pieces of state," so this is disabled here rather than restructured.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (focus) loadGraph(focus.id);
   }, [focus, loadGraph]);
 
@@ -255,8 +264,16 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
           )}
         </div>
 
-        {selectedNodeId && <NodeDrawer entityId={selectedNodeId} onClose={() => setSelectedNodeId(null)} onFocus={(id) => api.get<EntityOption>(`/api/entities/${id}`).then(setFocus)} />}
-        {selectedEdgeData && <EdgeDrawer edge={selectedEdgeData} role={role} onClose={() => setSelectedEdge(null)} />}
+        {/* key={entityId/edge.id} makes React remount the drawer on selection
+            change instead of the drawer resetting its own state in an
+            effect — the recommended pattern (React docs: "Resetting state
+            when a prop changes") and what lets NodeDrawer/EdgeDrawer's data
+            fetch run in a plain effect without a companion setState(null)
+            reset call. */}
+        {selectedNodeId && (
+          <NodeDrawer key={selectedNodeId} entityId={selectedNodeId} onClose={() => setSelectedNodeId(null)} onFocus={(id) => api.get<EntityOption>(`/api/entities/${id}`).then(setFocus)} />
+        )}
+        {selectedEdgeData && <EdgeDrawer key={selectedEdgeData.id} edge={selectedEdgeData} role={role} onClose={() => setSelectedEdge(null)} />}
       </div>
     </div>
   );

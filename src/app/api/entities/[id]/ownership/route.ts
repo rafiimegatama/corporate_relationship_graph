@@ -13,8 +13,9 @@ import {
 //
 // Optional ?sourceEntityId=... narrows to "how does X own this entity"
 // (Section 18) instead of "who owns this entity at all".
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     getCurrentSession(request);
     const { searchParams } = new URL(request.url);
     const asOfDateParam = searchParams.get("asOfDate");

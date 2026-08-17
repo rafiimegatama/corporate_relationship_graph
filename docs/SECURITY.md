@@ -14,49 +14,37 @@ validation plus DB CHECK constraints as a second layer, and baseline HTTP securi
 including a CSP that is strict in production (`next.config.js` — see `docs/TESTING.md` for the
 dev-only `'unsafe-eval'` relaxation and why production stays strict).
 
-## Dependency audit triage (`npm audit`)
+## Dependency audit (`npm audit`)
 
-As of this build: **5 high-severity advisories, 0 critical**, all rooted in `next@14.2.35` and its
-dependency tree (`postcss`, `glob`, `@next/eslint-plugin-next`/`eslint-config-next`).
+**Current: 0 vulnerabilities.** The app runs Next.js 16 / React 19.
 
-- The app is already on the **newest 14.2.x patch** (14.2.35). No non-breaking fix exists — the
-  only remediation `npm audit fix` offers is a **major-version bump to Next 16**
-  (`isSemVerMajor: true`), which is out of scope for this build without a dedicated upgrade +
-  full re-test pass.
-- `postcss` / `glob` / the eslint plugin are **build/dev-time** dependencies, not shipped in the
-  runtime image (the production Docker image installs `--omit=dev`). The `postcss` advisory is a
-  source-map/`sourceMappingURL` attack that requires running postcss over **untrusted CSS input**;
-  this app builds only its own first-party CSS.
+### History
 
-### Runtime (`next`) advisories vs. this app's actual surface
+The initial build (Next 14.2.35) shipped with 5 high-severity advisories, all rooted in Next's
+dependency tree. They were triaged individually first (grepped evidence: the app used none of the
+vulnerable surfaces — no `next/image`, rewrites/redirects/i18n, Server Actions, `next/script`,
+WebSockets, CSP nonces, or custom server; residual DoS/cache classes were de-risked by the
+LAN-only, authenticated deployment) and **then actually closed** by upgrading to Next 16 / React
+19, since Next 14.2.35 was already the newest 14.2.x patch and no non-breaking fix existed. The
+upgrade was verified end to end before merging: typecheck, lint, 40/40 unit tests, 5/5 Playwright
+E2E, production build, and a full Docker Compose stack brought up on a fresh volume over HTTPS —
+see `docs/TESTING.md` and `CLAUDE.md`'s changelog (v3).
 
-The `next` advisories were triaged individually against features this app uses. Grepped evidence
-(`docs/TESTING.md` records the commands): **no `next/image`, no `next.config` rewrites/redirects/
-i18n, no Server Actions (`'use server'`), no `next/script`, no WebSockets, no CSP nonces, no custom
-server.**
-
-| Advisory class | Applies here? | Why |
-|---|---|---|
-| Image Optimizer / `next/image` (DoS, cache growth, SSRF, remotePatterns) | **No** | App uses no `next/image` and configures no `images`/`remotePatterns` |
-| Rewrites SSRF / request smuggling in rewrites | **No** | No `rewrites` configured |
-| Server Actions (DoS, SSRF, unbounded payload, endpoint disclosure) | **No** | App uses API routes, not Server Actions (`'use server'` absent) |
-| Pages Router + i18n middleware bypass | **No** | App Router only, no i18n, no Pages Router |
-| CSP-nonce XSS / `beforeInteractive` script XSS | **No** | App uses no CSP nonce and no `next/script` |
-| WebSocket-upgrade SSRF | **No** | App opens no WebSockets |
-| RSC / Server-Component DoS and cache-poisoning/cache-confusion | **Reduced** | DoS/cache classes only; app is LAN-only, authenticated, single-office, behind Caddy — no anonymous internet traffic to weaponize these, worst realistic case is a self-inflicted DoS by an authenticated staff member |
-
-**Conclusion:** none of the advisories map to a feature this app exposes to untrusted input, and
-the residual DoS/cache classes are materially de-risked by the LAN-only, authenticated deployment.
-The advisories are **acknowledged, not silently fixed** — the correct remediation (Next 16 major
-upgrade) is tracked as future work with its own testing pass rather than rushed into this build.
+Breaking changes handled in the upgrade: `params`/`searchParams`/`cookies()` are now Promises
+throughout the app (`requireSession()` is now async); `next lint` was removed (replaced with
+`eslint .` against an ESLint 9 flat config, `eslint.config.mjs`); `eslint-plugin-react-hooks`'s
+new `set-state-in-effect` rule caught two components resetting state in an effect instead of using
+`key`-based remounting (`NodeDrawer`/`EdgeDrawer` in the Graph Explorer) — fixed as a genuine
+improvement, not suppressed.
 
 ### Recommended action
 
-1. Keep `next` pinned at the latest 14.2.x patch; re-run `npm audit` whenever bumping.
-2. Plan a deliberate Next 16 upgrade (major) as a separate change with a full re-test (unit + E2E +
-   Docker) — do not `npm audit fix --force` blindly, since it changes framework majors.
-3. Re-run this triage after any dependency change; add any newly-applicable advisory to the table
-   above with its verdict.
+1. Re-run `npm audit` on every dependency bump; if it ever goes non-zero again, triage
+   per-advisory against actual usage (the table-based method above) before deciding whether a
+   version bump is warranted.
+2. Keep an eye on Next.js's release notes for the next major when it lands, and treat any future
+   major upgrade the same way this one was done: a dedicated branch, full re-test, and a real
+   Docker Compose verification before merging — not a blind `npm audit fix --force`.
 
 ## Reporting
 

@@ -16,8 +16,9 @@ function formatDate(d: Date | null): string {
   return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export default async function RelationshipDetailPage({ params }: { params: { id: string } }) {
-  const session = requireSession();
+export default async function RelationshipDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
+  const session = await requireSession();
   const relationship = await getRelationship(params.id).catch(() => null);
   if (!relationship) notFound();
 

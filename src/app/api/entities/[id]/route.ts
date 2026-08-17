@@ -6,16 +6,18 @@ import { optionalString } from "@/lib/validators";
 import { ApiError } from "@/lib/apiResponse";
 import { ENTITY_STATUSES } from "@/lib/enums";
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     getCurrentSession(request);
     const entity = await findEntity(params.id);
     return apiSuccess(entity);
   });
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     const session = getCurrentSession(request);
     requirePermission(session, "EDIT");
 

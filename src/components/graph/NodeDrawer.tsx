@@ -26,8 +26,10 @@ export function NodeDrawer({ entityId, onClose, onFocus }: { entityId: string; o
   const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
 
   useEffect(() => {
+    // No setEntity(null) reset needed here — the parent renders this
+    // component with key={entityId}, so a new entityId is a fresh mount
+    // with state already at its null initial value.
     let cancelled = false;
-    setEntity(null);
     api.get<EntityDetail>(`/api/entities/${entityId}`).then((e) => !cancelled && setEntity(e));
     api.get<{ total: number }>(`/api/entities/${entityId}/relationships?includeHistory=true&limit=1`).then((r) => !cancelled && setRelationshipCount(r.total));
     api

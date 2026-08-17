@@ -13,8 +13,9 @@ import { DuplicateBanner } from "@/components/entities/DuplicateBanner";
 
 export const dynamic = "force-dynamic";
 
-export default async function EntityDetailPage({ params }: { params: { id: string } }) {
-  const session = requireSession();
+export default async function EntityDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
+  const session = await requireSession();
   const entity = await findEntity(params.id).catch(() => null);
   if (!entity) notFound();
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ClientApiError } from "@/lib/apiClient";
 import { useToast } from "@/components/ui/Toast";
@@ -16,7 +16,10 @@ interface EntityData {
   notes: string | null;
 }
 
-export default function EditEntityPage({ params }: { params: { id: string } }) {
+export default function EditEntityPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  // Client Components can't be async — React's use() unwraps the params
+  // Promise Next 15+ passes instead.
+  const params = use(paramsPromise);
   const router = useRouter();
   const { showToast } = useToast();
   const [form, setForm] = useState<EntityData | null>(null);

@@ -31,7 +31,7 @@ via the same domain services in `src/lib/services/`. There is no separate "graph
 
 | Layer | Choice | Why |
 |---|---|---|
-| Framework | Next.js 14, App Router | Frontend + API routes in one process; matches the notary office's other in-house apps (see `docs/existing_domain_inventory.md`) |
+| Framework | Next.js 16, App Router, React 19 | Frontend + API routes in one process; started on Next 14 to match the notary office's other in-house apps (see `docs/existing_domain_inventory.md`), upgraded to 16 to close `npm audit` findings at the source (see `docs/SECURITY.md`) |
 | Database | PostgreSQL, on-prem | Canonical source of truth; relational model fits the domain (entities/relationships/evidence) without needing graph-native query semantics at this scale |
 | ORM | Prisma 5 | Schema-as-code, migration tooling; CHECK constraints/triggers not expressible in Prisma live as raw SQL in the migration (see `prisma/migrations/20260817000000_init/migration.sql`) |
 | Graph visualization | `@xyflow/react` (React Flow) + `dagre` | Maintained, React-native, supports custom nodes/edges/interactions; `dagre` gives a hierarchical top-down layout appropriate for ownership/governance trees, unlike a force-directed layout |
