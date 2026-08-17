@@ -1,5 +1,16 @@
 # Corporate Relationship Graph — Implementation Report
 
+> **Addendum (v3):** Since this report was first written, the remaining-work items it called out
+> were closed: the backup/restore drill ran for real (and hardened a real dump bug), the
+> Playwright E2E golden path passed 5/5 (and fixed two real bugs — dev CSP and stale evidence UI),
+> the `npm audit` findings were triaged, and then the app was upgraded to **Next.js 16 / React 19**
+> specifically to close those findings at the source — `npm audit` now reports **0
+> vulnerabilities**. The upgrade was verified with the same rigor as everything else in this
+> report (typecheck, lint, 40/40 unit tests, 5/5 E2E, production build, full Docker Compose stack
+> on a fresh volume over HTTPS) before merging. Details: `docs/SECURITY.md`, `docs/TESTING.md`,
+> `CLAUDE.md` changelog (v2/v3). The body below is left as originally written (Next 14) for an
+> accurate build history; treat §16/§19/§22 as superseded by this addendum and `docs/SECURITY.md`.
+
 ## 1. Executive Summary
 
 Built a standalone Next.js 14 + PostgreSQL + Prisma application for a notary office that models

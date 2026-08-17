@@ -4,8 +4,9 @@ import { requirePermission } from "@/lib/permissions";
 import { updateStaff } from "@/lib/services/staff";
 import { STAFF_ROLES, STAFF_STATUSES } from "@/lib/enums";
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     const session = getCurrentSession(request);
     requirePermission(session, "ADMIN");
 

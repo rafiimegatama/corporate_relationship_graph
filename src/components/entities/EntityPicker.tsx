@@ -18,15 +18,17 @@ export function EntityPicker({ label, value, onChange }: { label: string; value:
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!query) {
-      setResults([]);
-      return;
-    }
+    if (!query) return;
     const handle = setTimeout(() => {
       api.get<{ items: EntityOption[] }>(`/api/entities?search=${encodeURIComponent(query)}&limit=10`).then((res) => setResults(res.items));
     }, 250);
     return () => clearTimeout(handle);
   }, [query]);
+
+  // Derived at render time instead of resetting `results` state when the
+  // query clears — avoids a synchronous setState in the effect above for a
+  // value render can just compute directly.
+  const visibleResults = query ? results : [];
 
   return (
     <div className="relative flex flex-col gap-1 text-sm">
@@ -52,9 +54,9 @@ export function EntityPicker({ label, value, onChange }: { label: string; value:
             }}
             onFocus={() => setOpen(true)}
           />
-          {open && results.length > 0 && (
+          {open && visibleResults.length > 0 && (
             <ul className="absolute top-full z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-[var(--radius-control)] border border-[var(--color-border)] bg-white shadow-lg">
-              {results.map((r) => (
+              {visibleResults.map((r) => (
                 <li key={r.id}>
                   <button
                     type="button"

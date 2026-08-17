@@ -29,8 +29,10 @@ interface EdgeData {
 export function EdgeDrawer({ edge, role, onClose }: { edge: EdgeData; role: string; onClose: () => void }) {
   const [evidence, setEvidence] = useState<EvidenceItem[] | null>(null);
 
+  // No setEvidence(null) reset needed here — the parent renders this
+  // component with key={edge.id}, so a new edge is a fresh mount with
+  // state already at its null initial value.
   useEffect(() => {
-    setEvidence(null);
     api.get<EvidenceItem[]>(`/api/relationships/${edge.id}/evidence`).then(setEvidence);
   }, [edge.id]);
 

@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // RelationshipTable — clicking a row opens the full detail page where the
 // actual verify/reject/review actions live (RelationshipActions), so this
 // queue never reimplements the state machine.
-export default async function VerificationPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function VerificationPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const requestedStatus = searchParams.status as RelationshipStatus | undefined;
 
   const results =

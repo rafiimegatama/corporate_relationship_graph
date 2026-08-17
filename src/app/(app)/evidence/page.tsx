@@ -8,8 +8,9 @@ import { EVIDENCE_VERIFICATION_STATUSES } from "@/lib/enums";
 
 export const dynamic = "force-dynamic";
 
-export default async function EvidencePage({ searchParams }: { searchParams: { status?: string } }) {
-  const session = requireSession();
+export default async function EvidencePage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ status?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  const session = await requireSession();
   const status = searchParams.status && EVIDENCE_VERIFICATION_STATUSES.includes(searchParams.status as any) ? searchParams.status : undefined;
   const result = await listAllEvidence({ verificationStatus: status });
 

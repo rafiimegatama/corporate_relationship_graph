@@ -4,16 +4,18 @@ import { requirePermission } from "@/lib/permissions";
 import { addEvidence, listEvidenceForRelationship } from "@/lib/services/evidence";
 import { optionalString, optionalDate } from "@/lib/validators";
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     getCurrentSession(request);
     const evidence = await listEvidenceForRelationship(params.id);
     return apiSuccess(evidence);
   });
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     const session = getCurrentSession(request);
     requirePermission(session, "CREATE");
     const body = await request.json();

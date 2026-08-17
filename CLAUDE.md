@@ -43,7 +43,10 @@ in MVP — human-controlled only. No unbounded graph traversal.
 
 ## 4. Tech Stack
 
-- **Framework**: Next.js 14 (App Router) — frontend + API routes in one process.
+- **Framework**: Next.js 16 (App Router, React 19) — frontend + API routes in one process.
+  `params`/`searchParams` are Promises (Next 15+); `requireSession()` is async. ESLint runs via
+  flat config (`eslint.config.mjs`, ESLint 9 — `next lint` was removed in Next 16, use `npm run
+  lint` -> `eslint .`).
 - **Database**: PostgreSQL, on-prem, hosted on the same office server. **Canonical source of
   truth** — no separate graph database. Revisit only if repository evidence/scale ever
   demonstrates Postgres recursive CTEs are insufficient for traversal depth actually used.
@@ -95,3 +98,15 @@ Or the full stack (matches office deployment): `docker compose up -d`.
 | Version | Change |
 |---|---|
 | v1 | Initial one-shot build: domain model, services, API, Graph Explorer, Docker/LAN deployment. |
+| v2 | Backup/restore drill (real, passed — fixed a `pg_dump` restore bug along the way), Playwright E2E golden-path suite (found + fixed a dev-CSP bug and a stale-evidence-UI bug), `npm audit` triage (`docs/SECURITY.md`). |
+| v3 | Upgraded Next.js 14→16 and React 18→19 to close the `npm audit` findings at the source (0 vulnerabilities after). Async `params`/`searchParams`/`cookies()` throughout; ESLint migrated to flat config (ESLint 9, `next lint` removed). Re-verified: typecheck, lint, 40/40 unit tests, 5/5 E2E, production build all clean. |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

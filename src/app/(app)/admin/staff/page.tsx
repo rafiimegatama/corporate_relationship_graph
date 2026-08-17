@@ -5,7 +5,7 @@ import { StaffAdminClient } from "@/components/admin/StaffAdminClient";
 export const dynamic = "force-dynamic";
 
 export default async function StaffAdminPage() {
-  const session = requireSession();
+  const session = await requireSession();
   if (session.role !== "ADMIN") {
     return <p className="text-sm text-[var(--color-danger)]">You do not have permission to view this page.</p>;
   }

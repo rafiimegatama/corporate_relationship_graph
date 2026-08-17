@@ -9,10 +9,11 @@ import type { EntityStatus, EntityType } from "@/lib/enums";
 export const dynamic = "force-dynamic";
 
 export default async function EntitiesPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { search?: string; entityType?: string; status?: string };
+  searchParams: Promise<{ search?: string; entityType?: string; status?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const result = await searchEntities({
     search: searchParams.search,
     entityType: searchParams.entityType as EntityType | undefined,

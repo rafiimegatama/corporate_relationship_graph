@@ -4,16 +4,18 @@ import { requirePermission } from "@/lib/permissions";
 import { getRelationship, updateRelationship } from "@/lib/services/relationship";
 import { optionalDate, optionalOwnershipPercentage, optionalString } from "@/lib/validators";
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     getCurrentSession(request);
     const relationship = await getRelationship(params.id);
     return apiSuccess(relationship);
   });
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   return withApiHandler(async () => {
+    const params = await paramsPromise;
     const session = getCurrentSession(request);
     requirePermission(session, "EDIT");
 
