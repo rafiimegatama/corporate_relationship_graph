@@ -36,7 +36,7 @@ export function RelationshipActions({
       showToast(successMessage);
       router.refresh();
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Action failed.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Aksi gagal dijalankan.", "error");
     } finally {
       setBusy(false);
     }
@@ -51,10 +51,10 @@ export function RelationshipActions({
         effectiveFrom: newEffectiveFrom,
         notes: newNotes || undefined,
       });
-      showToast("Relationship superseded.");
+      showToast("Perubahan hubungan berhasil dicatat.");
       router.push(`/relationships/${result.new.id}`);
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Supersede failed.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Gagal mencatat perubahan.", "error");
     } finally {
       setBusy(false);
     }
@@ -64,13 +64,13 @@ export function RelationshipActions({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {canVerify && status === "UNVERIFIED" && (
-          <Button variant="secondary" disabled={busy} onClick={() => run(() => api.post(`/api/relationships/${relationshipId}/review`), "Marked under review.")}>
-            Start Review
+          <Button variant="secondary" disabled={busy} onClick={() => run(() => api.post(`/api/relationships/${relationshipId}/review`), "Ditandai sedang ditinjau.")}>
+            Mulai Tinjauan
           </Button>
         )}
         {canVerify && (status === "UNVERIFIED" || status === "UNDER_REVIEW") && (
-          <Button disabled={busy} onClick={() => run(() => api.post(`/api/relationships/${relationshipId}/verify`), "Relationship verified.")}>
-            Verify
+          <Button disabled={busy} onClick={() => run(() => api.post(`/api/relationships/${relationshipId}/verify`), "Hubungan berhasil diverifikasi.")}>
+            Verifikasi
           </Button>
         )}
         {canVerify && (status === "UNVERIFIED" || status === "UNDER_REVIEW") && (
@@ -78,16 +78,16 @@ export function RelationshipActions({
             variant="danger"
             disabled={busy}
             onClick={() => {
-              const reason = window.prompt("Reason for rejecting this relationship:");
-              if (reason) run(() => api.post(`/api/relationships/${relationshipId}/reject`, { reason }), "Relationship rejected.");
+              const reason = window.prompt("Alasan menolak hubungan ini:");
+              if (reason) run(() => api.post(`/api/relationships/${relationshipId}/reject`, { reason }), "Hubungan ditolak.");
             }}
           >
-            Reject
+            Tolak
           </Button>
         )}
         {canSupersede && status === "VERIFIED" && (
           <Button variant="secondary" disabled={busy} onClick={() => setSupersedeOpen((v) => !v)}>
-            Supersede (record a change)
+            Catat Perubahan
           </Button>
         )}
       </div>
@@ -95,26 +95,27 @@ export function RelationshipActions({
       {supersedeOpen && (
         <form onSubmit={handleSupersede} className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-[var(--color-border)] p-4">
           <p className="text-sm text-[var(--color-muted)]">
-            This closes the current VERIFIED relationship at the new effective date and creates a new UNVERIFIED relationship that must be independently verified.
+            Tindakan ini menutup hubungan TERVERIFIKASI saat ini pada tanggal efektif baru, lalu membuat hubungan baru berstatus BELUM DIVERIFIKASI
+            yang harus diverifikasi ulang secara terpisah.
           </p>
           <label className="flex flex-col gap-1 text-sm">
-            New ownership percentage (leave blank to keep current)
+            Persentase baru (kosongkan untuk tetap sama)
             <input className="input" type="number" min={0} max={100} step={0.01} value={newPercentage} onChange={(e) => setNewPercentage(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            New effective from *
+            Berlaku efektif mulai *
             <input className="input" type="date" value={newEffectiveFrom} onChange={(e) => setNewEffectiveFrom(e.target.value)} required />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Notes
+            Catatan
             <textarea className="input" rows={2} value={newNotes} onChange={(e) => setNewNotes(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <Button type="submit" disabled={busy}>
-              Confirm Supersede
+              Konfirmasi Perubahan
             </Button>
             <Button type="button" variant="secondary" onClick={() => setSupersedeOpen(false)}>
-              Cancel
+              Batal
             </Button>
           </div>
         </form>

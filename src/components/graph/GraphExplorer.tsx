@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   Background,
@@ -12,14 +12,18 @@ import {
   type Edge,
   type NodeMouseHandler,
   type EdgeMouseHandler,
+  type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { Maximize2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { EntityNode } from "./EntityNode";
 import { NodeDrawer } from "./NodeDrawer";
 import { EdgeDrawer } from "./EdgeDrawer";
 import { layoutWithDagre } from "./dagreLayout";
 import { EntityPicker } from "@/components/entities/EntityPicker";
 import { RELATIONSHIP_TYPES, RELATIONSHIP_STATUSES } from "@/lib/enums";
+import { RELATIONSHIP_TYPE_LABEL_SHORT_ID, RELATIONSHIP_STATUS_LABEL_ID, UI_TEXT_ID } from "@/lib/id";
 import { api } from "@/lib/apiClient";
 
 interface EntityOption {
@@ -62,10 +66,11 @@ const EDGE_COLOR: Record<string, string> = {
 };
 
 const nodeTypes = { entity: EntityNode };
+const DEFAULT_DEPTH = 2;
 
 export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: string; role: string }) {
   const [focus, setFocus] = useState<EntityOption | null>(null);
-  const [depth, setDepth] = useState(2);
+  const [depth, setDepth] = useState(DEFAULT_DEPTH);
   const [asOfDate, setAsOfDate] = useState("");
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
@@ -74,6 +79,7 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
   const [loading, setLoading] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<GraphRelationship | null>(null);
+  const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -107,7 +113,7 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
           type: "smoothstep",
           animated: e.status === "UNDER_REVIEW",
           style: { stroke: EDGE_COLOR[e.status] ?? "#94a3b8", strokeDasharray: e.status === "REJECTED" || e.status === "SUPERSEDED" ? "4 3" : undefined },
-          label: `${e.relationshipType.replace(/_/g, " ")}${e.ownershipPercentage !== null ? ` ${e.ownershipPercentage}%` : ""}`,
+          label: `${RELATIONSHIP_TYPE_LABEL_SHORT_ID[e.relationshipType as keyof typeof RELATIONSHIP_TYPE_LABEL_SHORT_ID] ?? e.relationshipType}${e.ownershipPercentage !== null ? ` ${e.ownershipPercentage}%` : ""}`,
           labelStyle: { fontSize: 10, fill: "#334155" },
           labelBgStyle: { fill: "#f8fafc" },
         }));
@@ -153,6 +159,21 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
   const toggleType = (t: string) => setSelectedTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   const toggleStatus = (s: string) => setSelectedStatuses((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
 
+  const filtersActive = selectedTypes.length > 0 || selectedStatuses.length > 0 || Boolean(asOfDate);
+
+  function resetFilters() {
+    setSelectedTypes([]);
+    setSelectedStatuses([]);
+    setAsOfDate("");
+    setDepth(DEFAULT_DEPTH);
+  }
+
+  const activeFilterLabels = [
+    ...selectedTypes.map((t) => RELATIONSHIP_TYPE_LABEL_SHORT_ID[t as keyof typeof RELATIONSHIP_TYPE_LABEL_SHORT_ID] ?? t),
+    ...selectedStatuses.map((s) => RELATIONSHIP_STATUS_LABEL_ID[s as keyof typeof RELATIONSHIP_STATUS_LABEL_ID] ?? s),
+    ...(asOfDate ? [`Per ${asOfDate}`] : []),
+  ];
+
   const selectedEdgeData = useMemo(() => {
     if (!selectedEdge) return null;
     return {
@@ -171,11 +192,11 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
     <div className="flex h-[calc(100vh-4rem)] flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-card)] p-4">
         <div className="w-64">
-          <EntityPicker label="Focus entity" value={focus} onChange={setFocus} />
+          <EntityPicker label="Entitas Fokus" value={focus} onChange={setFocus} />
         </div>
         <label className="flex flex-col gap-1 text-sm">
-          Depth
-          <select className="input w-24" value={depth} onChange={(e) => setDepth(parseInt(e.target.value, 10))}>
+          Kedalaman
+          <select className="input w-24" value={depth} onChange={(e) => setDepth(parseInt(e.target.value, 10))} aria-label="Kedalaman penelusuran">
             {[1, 2, 3, 4, 5, 6].map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -184,16 +205,17 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          As of date
-          <input className="input w-40" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+          Per Tanggal
+          <input className="input w-40" type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} aria-label="Tampilkan data per tanggal" />
         </label>
-        <div className="flex flex-col gap-1 text-sm">
-          <span>Relationship types</span>
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend>Jenis Hubungan</legend>
           <div className="flex max-w-md flex-wrap gap-1.5">
             {RELATIONSHIP_TYPES.map((t) => (
               <button
                 key={t}
                 type="button"
+                aria-pressed={selectedTypes.includes(t)}
                 onClick={() => toggleType(t)}
                 className={`rounded-full border px-2 py-0.5 text-xs ${
                   selectedTypes.includes(t) || selectedTypes.length === 0
@@ -201,66 +223,99 @@ export function GraphExplorer({ initialFocusId, role }: { initialFocusId?: strin
                     : "border-[var(--color-border)] text-[var(--color-muted)]"
                 }`}
               >
-                {t.replace(/_/g, " ")}
+                {RELATIONSHIP_TYPE_LABEL_SHORT_ID[t]}
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex flex-col gap-1 text-sm">
-          <span>Verification</span>
+        </fieldset>
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend>Status Verifikasi</legend>
           <div className="flex flex-wrap gap-1.5">
             {RELATIONSHIP_STATUSES.map((s) => (
               <button
                 key={s}
                 type="button"
+                aria-pressed={selectedStatuses.includes(s)}
                 onClick={() => toggleStatus(s)}
                 className={`rounded-full border px-2 py-0.5 text-xs ${
                   selectedStatuses.includes(s) ? "border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]" : "border-[var(--color-border)] text-[var(--color-muted)]"
                 }`}
               >
-                {s}
+                {RELATIONSHIP_STATUS_LABEL_ID[s]}
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
+        {filtersActive && (
+          <Button variant="ghost" onClick={resetFilters} className="text-xs">
+            {UI_TEXT_ID.graph.resetFilter}
+          </Button>
+        )}
         {focus && (
           <button onClick={() => loadGraph(focus.id)} className="ml-auto text-xs text-[var(--color-primary)] hover:underline">
-            Refresh
+            Muat Ulang
           </button>
         )}
       </div>
 
+      {filtersActive && (
+        <div className="flex items-center gap-2 text-xs text-[var(--color-muted)]">
+          <span className="font-medium text-[var(--color-text)]">{UI_TEXT_ID.graph.activeFilters}:</span>
+          {activeFilterLabels.join(" · ")}
+          <button onClick={resetFilters} className="text-[var(--color-primary)] hover:underline">
+            {UI_TEXT_ID.graph.clearAll}
+          </button>
+        </div>
+      )}
+
       {truncated && (
         <div className="rounded-[var(--radius-control)] bg-[var(--color-warning-bg)] px-4 py-2 text-xs text-[var(--color-warning)]">
-          This graph hit the bounded traversal limit (depth/node/edge cap) — not every connected entity is shown. Narrow the
-          filters or focus on a more specific entity.
+          Peta ini mencapai batas penelusuran (kedalaman/jumlah entitas) — tidak semua entitas terhubung ditampilkan. Persempit
+          filter atau fokuskan ke entitas yang lebih spesifik.
         </div>
       )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)]">
         <div className="graph-canvas relative flex-1 bg-white">
           {!focus ? (
-            <div className="flex h-full items-center justify-center text-sm text-[var(--color-muted)]">
-              Search for an entity above to explore its relationship graph.
+            <div className="flex h-full flex-col items-center justify-center gap-1 text-center text-sm text-[var(--color-muted)]">
+              <p>{UI_TEXT_ID.graph.empty}</p>
+              <p>{UI_TEXT_ID.graph.emptyHint}</p>
             </div>
           ) : loading ? (
-            <div className="flex h-full items-center justify-center text-sm text-[var(--color-muted)]">Loading graph...</div>
+            <div className="flex h-full items-center justify-center text-sm text-[var(--color-muted)]">{UI_TEXT_ID.loading}</div>
+          ) : nodes.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-sm text-[var(--color-muted)]">{UI_TEXT_ID.graph.empty}</div>
           ) : (
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onNodeClick={handleNodeClick}
-              onEdgeClick={handleEdgeClick}
-              nodeTypes={nodeTypes}
-              fitView
-              minZoom={0.1}
-            >
-              <Background />
-              <Controls showInteractive={false} />
-              <MiniMap pannable zoomable />
-            </ReactFlow>
+            <>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onNodeClick={handleNodeClick}
+                onEdgeClick={handleEdgeClick}
+                onInit={(instance) => {
+                  reactFlowInstance.current = instance;
+                }}
+                nodeTypes={nodeTypes}
+                fitView
+                minZoom={0.1}
+              >
+                <Background />
+                <Controls showInteractive={false} />
+                <MiniMap pannable zoomable />
+              </ReactFlow>
+              <button
+                onClick={() => reactFlowInstance.current?.fitView()}
+                aria-label={UI_TEXT_ID.graph.resetView}
+                title={UI_TEXT_ID.graph.resetView}
+                className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-white px-2.5 py-1.5 text-xs text-[var(--color-text)] shadow-sm hover:bg-slate-50"
+              >
+                <Maximize2 size={13} />
+                {UI_TEXT_ID.graph.resetView}
+              </button>
+            </>
           )}
         </div>
 

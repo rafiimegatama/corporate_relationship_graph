@@ -23,7 +23,7 @@ export async function createStaff(params: { name: string; pin: string; role: Sta
   const { hash, salt } = hashPin(params.pin);
   return prisma.$transaction(async (tx) => {
     const existing = await tx.staff.findUnique({ where: { name: params.name } });
-    if (existing) throw new ApiError("CONFLICT", "A staff member with this name already exists.", 409);
+    if (existing) throw new ApiError("CONFLICT", "Staf dengan nama ini sudah terdaftar.", 409);
 
     const staff = await tx.staff.create({
       data: { name: params.name, pinHash: hash, pinSalt: salt, role: params.role },
@@ -46,7 +46,7 @@ export async function updateStaff(
 ) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.staff.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Staff member not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Staf tidak ditemukan.", 404);
 
     const pinFields = params.newPin ? hashPin(params.newPin) : null;
     const after = await tx.staff.update({

@@ -100,6 +100,7 @@ Or the full stack (matches office deployment): `docker compose up -d`.
 | v1 | Initial one-shot build: domain model, services, API, Graph Explorer, Docker/LAN deployment. |
 | v2 | Backup/restore drill (real, passed — fixed a `pg_dump` restore bug along the way), Playwright E2E golden-path suite (found + fixed a dev-CSP bug and a stale-evidence-UI bug), `npm audit` triage (`docs/SECURITY.md`). |
 | v3 | Upgraded Next.js 14→16 and React 18→19 to close the `npm audit` findings at the source (0 vulnerabilities after). Async `params`/`searchParams`/`cookies()` throughout; ESLint migrated to flat config (ESLint 9, `next lint` removed). Re-verified: typecheck, lint, 40/40 unit tests, 5/5 E2E, production build all clean. |
+| v4 | P0 Indonesian-language pass (`docs/P0_IMPLEMENTATION_REPORT.md`): Bahasa Indonesia UI throughout via a single label dictionary (`src/lib/id.ts`); Entity Search gained a relationship count; Entity Profile restructured into Ringkasan/Informasi/Hubungan/Kepemilikan/Bukti/Riwayat tabs; Relationship Detail got a source→type→target arrow diagram; Graph Explorer got active-filter indicator, reset-filter, and reset-view controls plus Escape-to-close drawers. 48/48 unit tests (8 new search tests), 6/6 E2E, 0 npm audit vulnerabilities. No schema or new-endpoint changes. |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

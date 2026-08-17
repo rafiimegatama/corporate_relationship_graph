@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { AUDIT_ENTITY_TYPES } from "@/lib/enums";
+import { AUDIT_ENTITY_TYPE_LABEL_ID } from "@/lib/id";
 
 export function AuditEntityTypeFilter() {
   const router = useRouter();
@@ -17,11 +18,11 @@ export function AuditEntityTypeFilter() {
   }
 
   return (
-    <select className="input max-w-[220px]" value={searchParams.get("entityType") ?? ""} onChange={(e) => setType(e.target.value)}>
-      <option value="">All entity types</option>
+    <select className="input max-w-[220px]" value={searchParams.get("entityType") ?? ""} onChange={(e) => setType(e.target.value)} aria-label="Jenis Entitas">
+      <option value="">Semua Jenis Entitas</option>
       {AUDIT_ENTITY_TYPES.map((t) => (
         <option key={t} value={t}>
-          {t}
+          {AUDIT_ENTITY_TYPE_LABEL_ID[t]}
         </option>
       ))}
     </select>

@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ENTITY_TYPES } from "@/lib/enums";
+import { ENTITY_TYPE_LABEL_ID } from "@/lib/id";
 
 export default function NewEntityPage() {
   const router = useRouter();
@@ -27,10 +28,10 @@ export default function NewEntityPage() {
     setError(null);
     try {
       const entity = await api.post<{ id: string }>("/api/entities", form);
-      showToast("Entity created.");
+      showToast("Entitas berhasil dibuat.");
       router.push(`/entities/${entity.id}`);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Failed to create entity.");
+      setError(err instanceof ClientApiError ? err.message : "Entitas tidak dapat dibuat.");
     } finally {
       setSubmitting(false);
     }
@@ -38,21 +39,21 @@ export default function NewEntityPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">New Entity</h1>
+      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">Entitas Baru</h1>
       <Card>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            Entity type
+            Jenis Entitas
             <select className="input" value={form.entityType} onChange={(e) => setForm({ ...form, entityType: e.target.value })}>
               {ENTITY_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t.replace(/_/g, " ")}
+                  {ENTITY_TYPE_LABEL_ID[t]}
                 </option>
               ))}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Display name *
+            Nama Tampilan *
             <input
               className="input"
               value={form.displayName}
@@ -61,15 +62,15 @@ export default function NewEntityPage() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Legal name
+            Nama Resmi/Legal
             <input className="input" value={form.legalName} onChange={(e) => setForm({ ...form, legalName: e.target.value })} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Identity number (KTP/NPWP/registration no.)
+            Identifier (KTP/NPWP/No. Registrasi)
             <input className="input" value={form.identityNumber} onChange={(e) => setForm({ ...form, identityNumber: e.target.value })} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Notes
+            Catatan
             <textarea className="input" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
 
@@ -77,10 +78,10 @@ export default function NewEntityPage() {
 
           <div className="flex gap-2">
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Creating..." : "Create Entity"}
+              {submitting ? "Menyimpan..." : "Simpan Entitas"}
             </Button>
             <Button type="button" variant="secondary" onClick={() => router.back()}>
-              Cancel
+              Batal
             </Button>
           </div>
         </form>

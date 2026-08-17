@@ -7,11 +7,11 @@ import { validateRelationshipSemantics } from "../validators";
 
 async function loadEntityOrThrow(id: string, label: "source" | "target") {
   const entity = await prisma.entity.findUnique({ where: { id } });
-  if (!entity) throw new ApiError("NOT_FOUND", `${label === "source" ? "Source" : "Target"} entity not found.`, 404);
+  if (!entity) throw new ApiError("NOT_FOUND", `Entitas ${label === "source" ? "asal" : "tujuan"} tidak ditemukan.`, 404);
   if (entity.status === "MERGED") {
     throw new ApiError(
       "INVALID_STATE",
-      `${label === "source" ? "Source" : "Target"} entity has been merged into another entity (${entity.mergedIntoEntityId}). Use the canonical entity instead.`,
+      `Entitas ${label === "source" ? "asal" : "tujuan"} telah digabungkan ke entitas lain (${entity.mergedIntoEntityId}). Gunakan entitas utamanya.`,
       409
     );
   }
@@ -22,7 +22,7 @@ function translateUniqueViolation(err: unknown): never {
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
     throw new ApiError(
       "CONFLICT",
-      "An open (non-superseded) relationship of this type already exists between these two entities. Supersede the existing relationship instead of creating a duplicate.",
+      "Hubungan jenis ini yang masih terbuka (belum digantikan) sudah ada antara kedua entitas ini. Gunakan fitur Catat Perubahan, bukan membuat hubungan duplikat.",
       409
     );
   }
@@ -95,11 +95,11 @@ export interface UpdateRelationshipInput {
 export async function updateRelationship(id: string, input: UpdateRelationshipInput, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.relationship.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
     if (before.status !== "UNVERIFIED" && before.status !== "UNDER_REVIEW") {
       throw new ApiError(
         "INVALID_STATE",
-        `Cannot edit a relationship with status ${before.status}. Verified facts are changed via supersede, not direct edit.`,
+        `Hubungan berstatus ${before.status} tidak dapat diubah langsung. Fakta yang sudah terverifikasi diubah melalui fitur Catat Perubahan.`,
         409
       );
     }
@@ -145,9 +145,9 @@ export async function updateRelationship(id: string, input: UpdateRelationshipIn
 export async function markUnderReview(id: string, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.relationship.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
     if (before.status !== "UNVERIFIED") {
-      throw new ApiError("INVALID_STATE", `Cannot start review from status ${before.status}.`, 409);
+      throw new ApiError("INVALID_STATE", `Tidak dapat memulai tinjauan dari status ${before.status}.`, 409);
     }
     const after = await tx.relationship.update({ where: { id }, data: { status: "UNDER_REVIEW" } });
     await writeAuditLog(tx, {
@@ -157,7 +157,7 @@ export async function markUnderReview(id: string, actorUserId: string) {
       userId: actorUserId,
       previousValue: { status: before.status },
       newValue: { status: after.status },
-      reason: "Marked under review.",
+      reason: "Ditandai sedang ditinjau.",
     });
     return after;
   });
@@ -166,9 +166,9 @@ export async function markUnderReview(id: string, actorUserId: string) {
 export async function verifyRelationship(id: string, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.relationship.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
     if (before.status !== "UNVERIFIED" && before.status !== "UNDER_REVIEW") {
-      throw new ApiError("INVALID_STATE", `Cannot verify a relationship with status ${before.status}.`, 409);
+      throw new ApiError("INVALID_STATE", `Hubungan berstatus ${before.status} tidak dapat diverifikasi.`, 409);
     }
 
     const rules = RELATIONSHIP_TYPE_RULES[before.relationshipType as RelationshipType];
@@ -179,7 +179,7 @@ export async function verifyRelationship(id: string, actorUserId: string) {
       if (verifiedEvidenceCount === 0) {
         throw new ApiError(
           "EVIDENCE_REQUIRED",
-          `${before.relationshipType} requires at least one VERIFIED evidence record before it can be verified.`
+          `${before.relationshipType} memerlukan minimal satu bukti pendukung yang sudah Terverifikasi sebelum dapat diverifikasi.`
         );
       }
     }
@@ -202,13 +202,13 @@ export async function verifyRelationship(id: string, actorUserId: string) {
 
 export async function rejectRelationship(id: string, reason: string, actorUserId: string) {
   if (!reason || reason.trim().length === 0) {
-    throw new ApiError("VALIDATION_ERROR", "A reason is required to reject a relationship.");
+    throw new ApiError("VALIDATION_ERROR", "Alasan wajib diisi untuk menolak hubungan.");
   }
   return prisma.$transaction(async (tx) => {
     const before = await tx.relationship.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
     if (before.status !== "UNVERIFIED" && before.status !== "UNDER_REVIEW") {
-      throw new ApiError("INVALID_STATE", `Cannot reject a relationship with status ${before.status}.`, 409);
+      throw new ApiError("INVALID_STATE", `Hubungan berstatus ${before.status} tidak dapat ditolak.`, 409);
     }
     const after = await tx.relationship.update({
       where: { id },
@@ -241,12 +241,12 @@ export interface SupersedeRelationshipInput {
 // relationship, not a supersession of this one.
 export async function supersedeRelationship(oldId: string, input: SupersedeRelationshipInput, actorUserId: string) {
   const old = await prisma.relationship.findUnique({ where: { id: oldId } });
-  if (!old) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+  if (!old) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
   if (old.status !== "VERIFIED") {
-    throw new ApiError("INVALID_STATE", "Only a VERIFIED relationship can be superseded.", 409);
+    throw new ApiError("INVALID_STATE", "Hanya hubungan berstatus Terverifikasi yang dapat dicatat perubahannya.", 409);
   }
   if (input.effectiveFrom < old.effectiveFrom) {
-    throw new ApiError("VALIDATION_ERROR", "The new relationship's effectiveFrom cannot precede the superseded relationship's effectiveFrom.");
+    throw new ApiError("VALIDATION_ERROR", "effectiveFrom pada hubungan baru tidak boleh lebih awal dari effectiveFrom hubungan yang digantikan.");
   }
 
   const [source, target] = await Promise.all([
@@ -292,7 +292,7 @@ export async function supersedeRelationship(oldId: string, input: SupersedeRelat
         userId: actorUserId,
         previousValue: old,
         newValue: closedOld,
-        reason: `Superseded by relationship ${created.id}.`,
+        reason: `Digantikan oleh hubungan ${created.id}.`,
       });
       await writeAuditLog(tx, {
         entityType: "RELATIONSHIP",
@@ -300,7 +300,7 @@ export async function supersedeRelationship(oldId: string, input: SupersedeRelat
         action: "RELATIONSHIP_CREATED",
         userId: actorUserId,
         newValue: created,
-        reason: `Supersedes relationship ${oldId}.`,
+        reason: `Menggantikan hubungan ${oldId}.`,
       });
 
       return { old: closedOld, new: created };
@@ -315,7 +315,7 @@ export async function getRelationship(id: string) {
     where: { id },
     include: { source: true, target: true, evidence: true, supersedes: true, supersededBy: true },
   });
-  if (!relationship) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+  if (!relationship) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
   return relationship;
 }
 

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EntityPicker } from "@/components/entities/EntityPicker";
 import { RELATIONSHIP_TYPE_RULES, RELATIONSHIP_TYPES, type RelationshipType } from "@/lib/enums";
+import { RELATIONSHIP_TYPE_LABEL_ID, ENTITY_TYPE_LABEL_ID } from "@/lib/id";
 
 interface EntityOption {
   id: string;
@@ -31,11 +32,13 @@ export default function NewRelationshipPage() {
   const [error, setError] = useState<string | null>(null);
 
   const rules = RELATIONSHIP_TYPE_RULES[relationshipType];
+  const sourceTypeLabels = rules.sourceTypes.map((t) => ENTITY_TYPE_LABEL_ID[t]).join(", ");
+  const targetTypeLabels = rules.targetTypes.map((t) => ENTITY_TYPE_LABEL_ID[t]).join(", ");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!source || !target) {
-      setError("Select both a source and target entity.");
+      setError("Pilih entitas asal dan tujuan.");
       return;
     }
     setSubmitting(true);
@@ -50,10 +53,10 @@ export default function NewRelationshipPage() {
         effectiveTo: effectiveTo || undefined,
         notes: notes || undefined,
       });
-      showToast("Relationship created (UNVERIFIED). Add evidence, then submit for verification.");
+      showToast("Hubungan berhasil dibuat (Belum Diverifikasi). Tambahkan bukti, lalu ajukan untuk verifikasi.");
       router.push(`/relationships/${relationship.id}`);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Failed to create relationship.");
+      setError(err instanceof ClientApiError ? err.message : "Hubungan tidak dapat dibuat.");
     } finally {
       setSubmitting(false);
     }
@@ -61,26 +64,26 @@ export default function NewRelationshipPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">New Relationship</h1>
+      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">Hubungan Baru</h1>
       <Card>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            Relationship type
+            Jenis Hubungan
             <select className="input" value={relationshipType} onChange={(e) => setRelationshipType(e.target.value as RelationshipType)}>
               {RELATIONSHIP_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t.replace(/_/g, " ")}
+                  {RELATIONSHIP_TYPE_LABEL_ID[t]}
                 </option>
               ))}
             </select>
           </label>
 
-          <EntityPicker label={`Source (${rules.sourceTypes.join(", ")})`} value={source} onChange={setSource} />
-          <EntityPicker label={`Target (${rules.targetTypes.join(", ")})`} value={target} onChange={setTarget} />
+          <EntityPicker label={`Entitas Asal (${sourceTypeLabels})`} value={source} onChange={setSource} />
+          <EntityPicker label={`Entitas Tujuan (${targetTypeLabels})`} value={target} onChange={setTarget} />
 
           {rules.ownershipPercentageAllowed && (
             <label className="flex flex-col gap-1 text-sm">
-              Ownership percentage {rules.ownershipPercentageRequired ? "*" : "(optional)"}
+              Persentase Kepemilikan {rules.ownershipPercentageRequired ? "*" : "(opsional)"}
               <input
                 className="input"
                 type="number"
@@ -96,17 +99,17 @@ export default function NewRelationshipPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1 text-sm">
-              Effective from *
+              Berlaku Efektif Mulai *
               <input className="input" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} required />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              Effective to
+              Berlaku Sampai
               <input className="input" type="date" value={effectiveTo} onChange={(e) => setEffectiveTo(e.target.value)} />
             </label>
           </div>
 
           <label className="flex flex-col gap-1 text-sm">
-            Notes
+            Catatan
             <textarea className="input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
 
@@ -114,10 +117,10 @@ export default function NewRelationshipPage() {
 
           <div className="flex gap-2">
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Creating..." : "Create Relationship"}
+              {submitting ? "Menyimpan..." : "Simpan Hubungan"}
             </Button>
             <Button type="button" variant="secondary" onClick={() => router.back()}>
-              Cancel
+              Batal
             </Button>
           </div>
         </form>

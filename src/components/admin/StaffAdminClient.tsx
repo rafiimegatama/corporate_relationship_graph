@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { api, ClientApiError } from "@/lib/apiClient";
 import { STAFF_ROLES, type StaffRole } from "@/lib/enums";
+import { STAFF_ROLE_LABEL_ID } from "@/lib/id";
 
 interface StaffRow {
   id: string;
@@ -31,9 +32,9 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
       setStaff((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
       setNewName("");
       setNewPin("");
-      showToast("Staff member created.");
+      showToast("Staf berhasil dibuat.");
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to create staff member.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Staf tidak dapat dibuat.", "error");
     } finally {
       setCreating(false);
     }
@@ -43,9 +44,9 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
     try {
       await api.patch(`/api/staff/${id}`, { role });
       setStaff((prev) => prev.map((s) => (s.id === id ? { ...s, role } : s)));
-      showToast("Role updated.");
+      showToast("Peran berhasil diperbarui.");
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to update role.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Peran tidak dapat diperbarui.", "error");
     }
   }
 
@@ -53,34 +54,34 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
     try {
       await api.patch(`/api/staff/${id}`, { status });
       setStaff((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
-      showToast("Status updated.");
+      showToast("Status berhasil diperbarui.");
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to update status.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Status tidak dapat diperbarui.", "error");
     }
   }
 
   async function handleResetPin(id: string) {
-    const newPin = window.prompt("New PIN (4-8 digits):");
+    const newPin = window.prompt("PIN baru (4-8 digit):");
     if (!newPin) return;
     try {
       await api.patch(`/api/staff/${id}`, { newPin });
-      showToast("PIN reset.");
+      showToast("PIN berhasil direset.");
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to reset PIN.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "PIN tidak dapat direset.", "error");
     }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader title="Staff" />
+        <CardHeader title="Staf" />
         <table className="w-full text-sm">
           <thead className="border-b border-[var(--color-border)] text-left text-xs uppercase text-[var(--color-muted)]">
             <tr>
-              <th className="py-2">Name</th>
-              <th className="py-2">Role</th>
+              <th className="py-2">Nama</th>
+              <th className="py-2">Peran</th>
               <th className="py-2">Status</th>
-              <th className="py-2">Actions</th>
+              <th className="py-2">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -91,7 +92,7 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
                   <select className="input w-32" value={s.role} onChange={(e) => handleRoleChange(s.id, e.target.value as StaffRole)}>
                     {STAFF_ROLES.map((r) => (
                       <option key={r} value={r}>
-                        {r}
+                        {STAFF_ROLE_LABEL_ID[r]}
                       </option>
                     ))}
                   </select>
@@ -109,7 +110,7 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
                       className="px-2 py-1 text-xs"
                       onClick={() => handleStatusToggle(s.id, s.status === "ACTIVE" ? "INACTIVE" : "ACTIVE")}
                     >
-                      {s.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                      {s.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"}
                     </Button>
                   </div>
                 </td>
@@ -120,28 +121,28 @@ export function StaffAdminClient({ initialStaff }: { initialStaff: StaffRow[] })
       </Card>
 
       <Card className="max-w-md">
-        <CardHeader title="New Staff Member" />
+        <CardHeader title="Staf Baru" />
         <form onSubmit={handleCreate} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm">
-            Name
+            Nama
             <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} required />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Initial PIN (4-8 digits)
+            PIN Awal (4-8 digit)
             <input className="input" value={newPin} onChange={(e) => setNewPin(e.target.value)} required pattern="\d{4,8}" />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Role
+            Peran
             <select className="input" value={newRole} onChange={(e) => setNewRole(e.target.value as StaffRole)}>
               {STAFF_ROLES.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {STAFF_ROLE_LABEL_ID[r]}
                 </option>
               ))}
             </select>
           </label>
           <Button type="submit" disabled={creating}>
-            {creating ? "Creating..." : "Create Staff Member"}
+            {creating ? "Menyimpan..." : "Simpan Staf"}
           </Button>
         </form>
       </Card>

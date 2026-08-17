@@ -42,14 +42,14 @@ export default function OwnershipPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">Ownership</h1>
-        <p className="text-sm text-[var(--color-muted)]">Select an entity to see its direct and calculated indirect ownership.</p>
+        <h1 className="text-xl font-semibold text-[var(--color-text)]">Kepemilikan</h1>
+        <p className="text-sm text-[var(--color-muted)]">Pilih entitas untuk melihat kepemilikan langsung dan kepemilikan tidak langsung yang dihitung.</p>
       </div>
 
       <Card className="max-w-xl">
         <div className="flex flex-col gap-4">
           <EntityPicker
-            label="Entity"
+            label="Entitas"
             value={entity}
             onChange={(e) => {
               setEntity(e);
@@ -58,7 +58,7 @@ export default function OwnershipPage() {
             }}
           />
           <label className="flex flex-col gap-1 text-sm">
-            As of date
+            Per Tanggal
             <input
               className="input max-w-[200px]"
               type="date"
@@ -72,7 +72,7 @@ export default function OwnershipPage() {
         </div>
       </Card>
 
-      {loading && <p className="text-sm text-[var(--color-muted)]">Loading...</p>}
+      {loading && <p className="text-sm text-[var(--color-muted)]">Memuat data...</p>}
 
       {data && (
         <OwnershipPanel

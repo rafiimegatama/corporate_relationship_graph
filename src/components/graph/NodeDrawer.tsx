@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/apiClient";
+import { ENTITY_TYPE_LABEL_ID, UI_TEXT_ID } from "@/lib/id";
 
 interface EntityDetail {
   id: string;
@@ -23,7 +24,15 @@ export function NodeDrawer({ entityId, onClose, onFocus }: { entityId: string; o
   const [entity, setEntity] = useState<EntityDetail | null>(null);
   const [relationshipCount, setRelationshipCount] = useState<number | null>(null);
   const [ownershipSummary, setOwnershipSummary] = useState<{ directCount: number; indirectRoots: number } | null>(null);
-  const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
+
+  // Keyboard-accessible close (Step 15: dialogs/drawers closeable with keyboard).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     // No setEntity(null) reset needed here — the parent renders this
@@ -41,15 +50,15 @@ export function NodeDrawer({ entityId, onClose, onFocus }: { entityId: string; o
   }, [entityId]);
 
   return (
-    <div className="flex h-full w-80 shrink-0 flex-col border-l border-[var(--color-border)] bg-white p-5">
-      <button onClick={onClose} className="mb-3 self-end text-[var(--color-muted)] hover:text-[var(--color-text)]">
+    <div className="flex h-full w-80 shrink-0 flex-col border-l border-[var(--color-border)] bg-white p-5" role="dialog" aria-label="Detail entitas">
+      <button onClick={onClose} aria-label="Tutup" className="mb-3 self-end text-[var(--color-muted)] hover:text-[var(--color-text)]">
         <X size={18} />
       </button>
       {!entity ? (
-        <p className="text-sm text-[var(--color-muted)]">Loading...</p>
+        <p className="text-sm text-[var(--color-muted)]">{UI_TEXT_ID.loading}</p>
       ) : (
         <>
-          <p className="text-xs uppercase tracking-wide text-[var(--color-muted)]">{entity.entityType.replace(/_/g, " ")}</p>
+          <p className="text-xs uppercase tracking-wide text-[var(--color-muted)]">{ENTITY_TYPE_LABEL_ID[entity.entityType as keyof typeof ENTITY_TYPE_LABEL_ID] ?? entity.entityType}</p>
           <h3 className="text-lg font-semibold text-[var(--color-text)]">{entity.displayName}</h3>
           <div className="mt-1 mb-4">
             <Badge status={entity.status} />
@@ -57,26 +66,26 @@ export function NodeDrawer({ entityId, onClose, onFocus }: { entityId: string; o
 
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-[var(--color-muted)]">Relationships</dt>
+              <dt className="text-[var(--color-muted)]">Hubungan</dt>
               <dd>{relationshipCount ?? "…"}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-[var(--color-muted)]">Direct owners</dt>
+              <dt className="text-[var(--color-muted)]">Pemilik Langsung</dt>
               <dd>{ownershipSummary?.directCount ?? "…"}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-[var(--color-muted)]">Indirect owner chains</dt>
+              <dt className="text-[var(--color-muted)]">Rantai Kepemilikan Tidak Langsung</dt>
               <dd>{ownershipSummary?.indirectRoots ?? "…"}</dd>
             </div>
             {entity.identityNumber && (
               <div className="flex justify-between">
-                <dt className="text-[var(--color-muted)]">Identity No.</dt>
+                <dt className="text-[var(--color-muted)]">Identifier</dt>
                 <dd>{entity.identityNumber}</dd>
               </div>
             )}
             {entity.externalSystem && (
               <div className="flex justify-between">
-                <dt className="text-[var(--color-muted)]">External ref</dt>
+                <dt className="text-[var(--color-muted)]">Referensi Eksternal</dt>
                 <dd>{entity.externalSystem}</dd>
               </div>
             )}
@@ -84,10 +93,10 @@ export function NodeDrawer({ entityId, onClose, onFocus }: { entityId: string; o
 
           <div className="mt-5 flex flex-col gap-2">
             <Button variant="secondary" onClick={() => onFocus(entity.id)}>
-              Recenter Graph Here
+              Pusatkan Peta di Sini
             </Button>
             <Link href={`/entities/${entity.id}`}>
-              <Button className="w-full justify-center">Open Entity Detail</Button>
+              <Button className="w-full justify-center">Buka Detail Entitas</Button>
             </Link>
           </div>
         </>

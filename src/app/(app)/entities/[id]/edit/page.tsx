@@ -6,6 +6,7 @@ import { api, ClientApiError } from "@/lib/apiClient";
 import { useToast } from "@/components/ui/Toast";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { UI_TEXT_ID } from "@/lib/id";
 
 interface EntityData {
   id: string;
@@ -43,43 +44,43 @@ export default function EditEntityPage({ params: paramsPromise }: { params: Prom
         status: form.status === "MERGED" ? undefined : form.status,
         notes: form.notes || null,
       });
-      showToast("Entity updated.");
+      showToast("Entitas berhasil diperbarui.");
       router.push(`/entities/${params.id}`);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Failed to update entity.");
+      setError(err instanceof ClientApiError ? err.message : "Entitas tidak dapat diperbarui.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!form) return <p className="text-sm text-[var(--color-muted)]">Loading...</p>;
+  if (!form) return <p className="text-sm text-[var(--color-muted)]">{UI_TEXT_ID.loading}</p>;
 
   return (
     <div className="max-w-xl">
-      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">Edit Entity</h1>
+      <h1 className="mb-6 text-xl font-semibold text-[var(--color-text)]">Ubah Entitas</h1>
       <Card>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            Display name *
+            Nama Tampilan *
             <input className="input" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Legal name
+            Nama Resmi/Legal
             <input className="input" value={form.legalName ?? ""} onChange={(e) => setForm({ ...form, legalName: e.target.value })} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Identity number
+            Identifier
             <input className="input" value={form.identityNumber ?? ""} onChange={(e) => setForm({ ...form, identityNumber: e.target.value })} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Status
             <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} disabled={form.status === "MERGED"}>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="INACTIVE">INACTIVE</option>
+              <option value="ACTIVE">Aktif</option>
+              <option value="INACTIVE">Tidak Aktif</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Notes
+            Catatan
             <textarea className="input" rows={3} value={form.notes ?? ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </label>
 
@@ -87,10 +88,10 @@ export default function EditEntityPage({ params: paramsPromise }: { params: Prom
 
           <div className="flex gap-2">
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Saving..." : "Save Changes"}
+              {submitting ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>
             <Button type="button" variant="secondary" onClick={() => router.back()}>
-              Cancel
+              Batal
             </Button>
           </div>
         </form>

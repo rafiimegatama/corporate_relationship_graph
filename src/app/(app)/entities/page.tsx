@@ -4,10 +4,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EntityFilterBar } from "@/components/entities/EntityFilterBar";
+import { ENTITY_TYPE_LABEL_ID, UI_TEXT_ID } from "@/lib/id";
 import type { EntityStatus, EntityType } from "@/lib/enums";
 
 export const dynamic = "force-dynamic";
 
+// Primary search entry point (P0 Step 4) — staff reach this before ever
+// opening the graph.
 export default async function EntitiesPage({
   searchParams: searchParamsPromise,
 }: {
@@ -24,11 +27,11 @@ export default async function EntitiesPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--color-text)]">Entities</h1>
-          <p className="text-sm text-[var(--color-muted)]">{result.total} entities</p>
+          <h1 className="text-xl font-semibold text-[var(--color-text)]">{UI_TEXT_ID.search.title}</h1>
+          <p className="text-sm text-[var(--color-muted)]">{result.total} entitas</p>
         </div>
         <Link href="/entities/new">
-          <Button>New Entity</Button>
+          <Button>Entitas Baru</Button>
         </Link>
       </div>
 
@@ -38,9 +41,10 @@ export default async function EntitiesPage({
         <table className="w-full text-sm">
           <thead className="border-b border-[var(--color-border)] text-left text-xs uppercase text-[var(--color-muted)]">
             <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Identity No.</th>
+              <th className="px-4 py-3">Nama</th>
+              <th className="px-4 py-3">Jenis</th>
+              <th className="px-4 py-3">Identifier</th>
+              <th className="px-4 py-3">Hubungan</th>
               <th className="px-4 py-3">Status</th>
             </tr>
           </thead>
@@ -53,8 +57,9 @@ export default async function EntitiesPage({
                   </Link>
                   {entity.legalName && <p className="text-xs text-[var(--color-muted)]">{entity.legalName}</p>}
                 </td>
-                <td className="px-4 py-3 text-[var(--color-muted)]">{entity.entityType.replace(/_/g, " ")}</td>
-                <td className="px-4 py-3 text-[var(--color-muted)]">{entity.identityNumber ?? "—"}</td>
+                <td className="px-4 py-3 text-[var(--color-muted)]">{ENTITY_TYPE_LABEL_ID[entity.entityType as keyof typeof ENTITY_TYPE_LABEL_ID] ?? entity.entityType}</td>
+                <td className="px-4 py-3 text-[var(--color-muted)]">{entity.identityNumber ?? "Belum tersedia"}</td>
+                <td className="px-4 py-3 text-[var(--color-muted)]">{entity.relationshipCount}</td>
                 <td className="px-4 py-3">
                   <Badge status={entity.status} />
                 </td>
@@ -62,8 +67,9 @@ export default async function EntitiesPage({
             ))}
             {result.items.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">
-                  No entities match these filters.
+                <td colSpan={5} className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">
+                  <p className="font-medium text-[var(--color-text)]">{UI_TEXT_ID.search.noResults}</p>
+                  <p className="mt-1">{UI_TEXT_ID.search.noResultsHint}</p>
                 </td>
               </tr>
             )}

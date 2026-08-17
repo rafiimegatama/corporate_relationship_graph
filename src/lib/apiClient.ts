@@ -15,7 +15,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   });
   const body = await res.json();
   if (!res.ok || body.success === false) {
-    throw new ClientApiError(body.errorCode ?? "UNKNOWN_ERROR", body.message ?? "Request failed.", res.status, body.data);
+    throw new ClientApiError(body.errorCode ?? "UNKNOWN_ERROR", body.message ?? "Permintaan gagal diproses.", res.status, body.data);
   }
   return body.data as T;
 }

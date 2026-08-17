@@ -25,15 +25,15 @@ export default async function RelationshipsPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--color-text)]">Relationships</h1>
-          <p className="text-sm text-[var(--color-muted)]">{result.total} relationships as of {new Date(result.asOfDate).toLocaleDateString("en-GB")}</p>
+          <h1 className="text-xl font-semibold text-[var(--color-text)]">Hubungan</h1>
+          <p className="text-sm text-[var(--color-muted)]">{result.total} hubungan per {new Date(result.asOfDate).toLocaleDateString("id-ID")}</p>
         </div>
         <div className="flex gap-2">
           <Link href="/relationships/search">
-            <Button variant="secondary">Connection Search</Button>
+            <Button variant="secondary">Cari Koneksi</Button>
           </Link>
           <Link href="/relationships/new">
-            <Button>New Relationship</Button>
+            <Button>Hubungan Baru</Button>
           </Link>
         </div>
       </div>

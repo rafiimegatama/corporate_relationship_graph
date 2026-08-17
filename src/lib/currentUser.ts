@@ -18,7 +18,7 @@ export function getCurrentSession(request: Request): SessionPayload {
   const raw = parseCookie(cookieHeader, COOKIE_NAME);
   const session = verifySessionCookieValue(raw);
   if (!session) {
-    throw new ApiError("UNAUTHENTICATED", "Session invalid or expired. Please log in again.", 401);
+    throw new ApiError("UNAUTHENTICATED", "Sesi tidak valid atau telah berakhir. Silakan masuk kembali.", 401);
   }
   return session;
 }

@@ -1,6 +1,7 @@
 import { findRelationships } from "@/lib/services/relationship";
 import { Card } from "@/components/ui/Card";
 import { RelationshipTable } from "@/components/relationships/RelationshipTable";
+import { UI_TEXT_ID } from "@/lib/id";
 import type { RelationshipStatus } from "@/lib/enums";
 
 export const dynamic = "force-dynamic";
@@ -27,12 +28,12 @@ export default async function VerificationPage({ searchParams: searchParamsPromi
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">Verification Queue</h1>
-        <p className="text-sm text-[var(--color-muted)]">{items.length} relationships awaiting a verification decision</p>
+        <h1 className="text-xl font-semibold text-[var(--color-text)]">Antrean Verifikasi</h1>
+        <p className="text-sm text-[var(--color-muted)]">{items.length} hubungan menunggu keputusan verifikasi</p>
       </div>
 
       <Card className="overflow-x-auto p-0">
-        <RelationshipTable relationships={items} emptyMessage="Nothing awaiting verification." />
+        <RelationshipTable relationships={items} emptyMessage={UI_TEXT_ID.verification.empty} />
       </Card>
     </div>
   );

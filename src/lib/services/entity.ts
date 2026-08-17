@@ -58,9 +58,9 @@ export interface UpdateEntityInput {
 export async function updateEntity(id: string, input: UpdateEntityInput, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.entity.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Entity not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Entitas tidak ditemukan.", 404);
     if (before.status === "MERGED") {
-      throw new ApiError("INVALID_STATE", "Cannot edit a merged entity; edit the canonical entity instead.", 409);
+      throw new ApiError("INVALID_STATE", "Tidak dapat mengubah entitas yang sudah digabungkan; ubah entitas utamanya.", 409);
     }
     const after = await tx.entity.update({
       where: { id },
@@ -89,7 +89,7 @@ export async function updateEntity(id: string, input: UpdateEntityInput, actorUs
 
 export async function findEntity(id: string) {
   const entity = await prisma.entity.findUnique({ where: { id } });
-  if (!entity) throw new ApiError("NOT_FOUND", "Entity not found.", 404);
+  if (!entity) throw new ApiError("NOT_FOUND", "Entitas tidak ditemukan.", 404);
   return entity;
 }
 
@@ -117,10 +117,22 @@ export async function searchEntities(params: SearchEntitiesParams) {
         }
       : {}),
   };
-  const [items, total] = await Promise.all([
-    prisma.entity.findMany({ where, orderBy: { displayName: "asc" }, take: limit, skip: offset }),
+  const [rows, total] = await Promise.all([
+    prisma.entity.findMany({
+      where,
+      orderBy: { displayName: "asc" },
+      take: limit,
+      skip: offset,
+      // P0 Entity Search spec: results should show a relationship count
+      // when available. One _count select, no extra query per row.
+      include: { _count: { select: { relationshipsAsSource: true, relationshipsAsTarget: true } } },
+    }),
     prisma.entity.count({ where }),
   ]);
+  const items = rows.map(({ _count, ...entity }) => ({
+    ...entity,
+    relationshipCount: _count.relationshipsAsSource + _count.relationshipsAsTarget,
+  }));
   return { items, total, limit, offset };
 }
 

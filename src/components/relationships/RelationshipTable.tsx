@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { RELATIONSHIP_TYPE_LABEL_ID } from "@/lib/id";
 
 interface EntityRef {
   id: string;
@@ -20,14 +21,14 @@ interface RelationshipRow {
 
 function formatDate(d: string | Date | null): string {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 }
 
 // The one relationship-row rendering used by entity detail, the
 // relationships list, and verification queue — a relationship always reads
 // the same way everywhere (Section 26: direction/verification must be
 // unambiguous and consistent).
-export function RelationshipTable({ relationships, emptyMessage = "No relationships found." }: { relationships: RelationshipRow[]; emptyMessage?: string }) {
+export function RelationshipTable({ relationships, emptyMessage = "Tidak ada hubungan ditemukan." }: { relationships: RelationshipRow[]; emptyMessage?: string }) {
   if (relationships.length === 0) {
     return <p className="px-4 py-10 text-center text-sm text-[var(--color-muted)]">{emptyMessage}</p>;
   }
@@ -36,11 +37,11 @@ export function RelationshipTable({ relationships, emptyMessage = "No relationsh
     <table className="w-full text-sm">
       <thead className="border-b border-[var(--color-border)] text-left text-xs uppercase text-[var(--color-muted)]">
         <tr>
-          <th className="px-4 py-3">Source</th>
-          <th className="px-4 py-3">Relationship</th>
-          <th className="px-4 py-3">Target</th>
-          <th className="px-4 py-3">Ownership</th>
-          <th className="px-4 py-3">Effective</th>
+          <th className="px-4 py-3">Dari</th>
+          <th className="px-4 py-3">Hubungan</th>
+          <th className="px-4 py-3">Ke</th>
+          <th className="px-4 py-3">Kepemilikan</th>
+          <th className="px-4 py-3">Berlaku</th>
           <th className="px-4 py-3">Status</th>
         </tr>
       </thead>
@@ -54,7 +55,7 @@ export function RelationshipTable({ relationships, emptyMessage = "No relationsh
             </td>
             <td className="px-4 py-3">
               <Link href={`/relationships/${r.id}`} className="font-medium hover:underline">
-                {r.relationshipType.replace(/_/g, " ")}
+                {RELATIONSHIP_TYPE_LABEL_ID[r.relationshipType as keyof typeof RELATIONSHIP_TYPE_LABEL_ID] ?? r.relationshipType}
               </Link>
             </td>
             <td className="px-4 py-3">

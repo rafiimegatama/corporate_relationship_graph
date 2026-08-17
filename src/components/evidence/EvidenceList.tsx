@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api, ClientApiError } from "@/lib/apiClient";
+import { RELATIONSHIP_TYPE_LABEL_ID, UI_TEXT_ID } from "@/lib/id";
 
 interface RelationshipRef {
   id: string;
@@ -32,7 +33,7 @@ export interface EvidenceItem {
 
 function formatDate(d: string | Date | null): string {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 }
 
 // Shared by the entity detail "Evidence" tab, the relationship detail
@@ -67,32 +68,32 @@ export function EvidenceList({
     setBusyId(id);
     try {
       await api.post(`/api/evidence/${id}/verify`);
-      showToast("Evidence verified.");
+      showToast("Bukti berhasil diverifikasi.");
       afterChange();
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to verify evidence.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Bukti tidak dapat diverifikasi.", "error");
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleReject(id: string) {
-    const reason = window.prompt("Reason for rejecting this evidence:");
+    const reason = window.prompt("Alasan menolak bukti ini:");
     if (!reason) return;
     setBusyId(id);
     try {
       await api.post(`/api/evidence/${id}/reject`, { reason });
-      showToast("Evidence rejected.");
+      showToast("Bukti ditolak.");
       afterChange();
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Failed to reject evidence.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Bukti tidak dapat ditolak.", "error");
     } finally {
       setBusyId(null);
     }
   }
 
   if (items.length === 0) {
-    return <p className="text-sm text-[var(--color-muted)]">No evidence recorded yet.</p>;
+    return <p className="text-sm text-[var(--color-muted)]">{UI_TEXT_ID.evidence.empty}</p>;
   }
 
   return (
@@ -102,18 +103,18 @@ export function EvidenceList({
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-medium text-[var(--color-text)]">
-                {item.documentReference ?? item.documentType ?? "Untitled evidence"}
+                {item.documentReference ?? item.documentType ?? "Bukti tanpa judul"}
                 {item.documentNumber ? ` No. ${item.documentNumber}` : ""}
               </p>
               <p className="text-xs text-[var(--color-muted)]">
                 {formatDate(item.documentDate)}
-                {item.pageNumber ? ` · p.${item.pageNumber}` : ""}
+                {item.pageNumber ? ` · hal. ${item.pageNumber}` : ""}
                 {item.externalSystem ? ` · ${item.externalSystem}` : ""}
               </p>
               {showRelationshipContext && item.relationship && (
                 <p className="mt-1 text-xs text-[var(--color-muted)]">
                   <Link href={`/relationships/${item.relationship.id}`} className="text-[var(--color-primary)] hover:underline">
-                    {item.relationship.source.displayName} — {item.relationship.relationshipType.replace(/_/g, " ")} —{" "}
+                    {item.relationship.source.displayName} — {RELATIONSHIP_TYPE_LABEL_ID[item.relationship.relationshipType as keyof typeof RELATIONSHIP_TYPE_LABEL_ID] ?? item.relationship.relationshipType} —{" "}
                     {item.relationship.target.displayName}
                   </Link>
                 </p>
@@ -121,7 +122,7 @@ export function EvidenceList({
               {item.notes && <p className="mt-1 text-xs text-[var(--color-muted)]">{item.notes}</p>}
               {item.externalUrl && (
                 <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-[var(--color-primary)] hover:underline">
-                  View source document
+                  Lihat Bukti
                 </a>
               )}
             </div>
@@ -130,10 +131,10 @@ export function EvidenceList({
               {canVerify && item.verificationStatus === "UNVERIFIED" && (
                 <div className="flex gap-1.5">
                   <Button variant="secondary" className="px-2 py-1 text-xs" disabled={busyId === item.id} onClick={() => handleVerify(item.id)}>
-                    Verify
+                    Verifikasi
                   </Button>
                   <Button variant="danger" className="px-2 py-1 text-xs" disabled={busyId === item.id} onClick={() => handleReject(item.id)}>
-                    Reject
+                    Tolak
                   </Button>
                 </div>
               )}

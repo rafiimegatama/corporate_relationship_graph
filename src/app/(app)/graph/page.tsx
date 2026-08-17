@@ -8,7 +8,7 @@ export default async function GraphPage({ searchParams: searchParamsPromise }: {
   const session = await requireSession();
   return (
     <div>
-      <h1 className="mb-3 text-xl font-semibold text-[var(--color-text)]">Graph Explorer</h1>
+      <h1 className="mb-3 text-xl font-semibold text-[var(--color-text)]">Peta Hubungan</h1>
       <GraphExplorer initialFocusId={searchParams.focus} role={session.role} />
     </div>
   );

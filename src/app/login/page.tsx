@@ -31,7 +31,7 @@ export default function LoginPage() {
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Login failed.");
+      setError(err instanceof ClientApiError ? err.message : "Login gagal.");
     } finally {
       setLoading(false);
     }
@@ -40,15 +40,15 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-navy)] px-4">
       <div className="w-full max-w-sm rounded-[var(--radius-card)] bg-white p-8 shadow-xl">
-        <h1 className="mb-1 text-lg font-semibold text-[var(--color-text)]">Corporate Relationship Graph</h1>
-        <p className="mb-6 text-sm text-[var(--color-muted)]">Notary office staff login</p>
+        <h1 className="mb-1 text-lg font-semibold text-[var(--color-text)]">Peta Hubungan Korporasi</h1>
+        <p className="mb-6 text-sm text-[var(--color-muted)]">Masuk untuk staf kantor notaris</p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <label className="flex flex-col gap-1 text-sm">
-            Staff member
+            Nama Staf
             <select className="input" value={staffId} onChange={(e) => setStaffId(e.target.value)} required>
               <option value="" disabled>
-                Select your name
+                Pilih nama Anda
               </option>
               {staffList.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -73,7 +73,7 @@ export default function LoginPage() {
           {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
 
           <Button type="submit" disabled={loading || !staffId} className="mt-2 justify-center">
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? "Memproses..." : "Masuk"}
           </Button>
         </form>
       </div>

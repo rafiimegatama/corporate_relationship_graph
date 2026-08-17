@@ -29,6 +29,6 @@ export function withApiHandler<T>(handler: () => Promise<NextResponse>) {
       return apiError(err.errorCode, err.message, err.status, err.data);
     }
     console.error(err);
-    return apiError("INTERNAL_ERROR", "An internal server error occurred.", 500);
+    return apiError("INTERNAL_ERROR", "Terjadi kesalahan pada server.", 500);
   });
 }

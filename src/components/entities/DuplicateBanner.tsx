@@ -24,16 +24,16 @@ export function DuplicateBanner({ entityId, suggestions, canMerge }: { entityId:
   if (dismissed || suggestions.length === 0) return null;
 
   async function handleMerge(survivingEntityId: string) {
-    const reason = window.prompt("Reason for merging this entity into the selected one:");
+    const reason = window.prompt("Alasan menggabungkan entitas ini ke entitas terpilih:");
     if (!reason) return;
     setMerging(survivingEntityId);
     try {
       await api.post(`/api/entities/${entityId}/merge`, { survivingEntityId, reason });
-      showToast("Entities merged.");
+      showToast("Entitas berhasil digabungkan.");
       router.push(`/entities/${survivingEntityId}`);
       router.refresh();
     } catch (err) {
-      showToast(err instanceof ClientApiError ? err.message : "Merge failed.", "error");
+      showToast(err instanceof ClientApiError ? err.message : "Penggabungan gagal.", "error");
     } finally {
       setMerging(null);
     }
@@ -41,23 +41,23 @@ export function DuplicateBanner({ entityId, suggestions, canMerge }: { entityId:
 
   return (
     <div className="rounded-[var(--radius-control)] border border-[var(--color-warning)] bg-[var(--color-warning-bg)] p-4">
-      <p className="mb-2 text-sm font-medium text-[var(--color-warning)]">Possible duplicate entities found</p>
+      <p className="mb-2 text-sm font-medium text-[var(--color-warning)]">Kemungkinan entitas duplikat ditemukan</p>
       <ul className="flex flex-col gap-2">
         {suggestions.map((s) => (
           <li key={s.entity.id} className="flex items-center justify-between text-sm">
             <Link href={`/entities/${s.entity.id}`} className="text-[var(--color-primary)] hover:underline">
-              {s.entity.displayName} ({(s.similarity * 100).toFixed(0)}% similar)
+              {s.entity.displayName} (kemiripan {(s.similarity * 100).toFixed(0)}%)
             </Link>
             {canMerge && (
               <Button variant="secondary" className="px-2 py-1 text-xs" disabled={merging === s.entity.id} onClick={() => handleMerge(s.entity.id)}>
-                Merge into this
+                Gabungkan ke ini
               </Button>
             )}
           </li>
         ))}
       </ul>
       <button onClick={() => setDismissed(true)} className="mt-2 text-xs text-[var(--color-muted)] hover:underline">
-        Keep separate / dismiss
+        Pisahkan / abaikan
       </button>
     </div>
   );

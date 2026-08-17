@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/apiClient";
+import { ENTITY_TYPE_LABEL_ID, UI_TEXT_ID } from "@/lib/id";
 
 interface EntityOption {
   id: string;
@@ -36,10 +37,10 @@ export function EntityPicker({ label, value, onChange }: { label: string; value:
       {value ? (
         <div className="input flex items-center justify-between">
           <span>
-            {value.displayName} <span className="text-xs text-[var(--color-muted)]">({value.entityType.replace(/_/g, " ")})</span>
+            {value.displayName} <span className="text-xs text-[var(--color-muted)]">({ENTITY_TYPE_LABEL_ID[value.entityType as keyof typeof ENTITY_TYPE_LABEL_ID] ?? value.entityType})</span>
           </span>
           <button type="button" onClick={() => onChange(null)} className="text-xs text-[var(--color-primary)]">
-            Change
+            Ubah
           </button>
         </div>
       ) : (
@@ -47,7 +48,7 @@ export function EntityPicker({ label, value, onChange }: { label: string; value:
           <input
             className="input"
             value={query}
-            placeholder="Search entities by name..."
+            placeholder={UI_TEXT_ID.search.placeholder}
             onChange={(e) => {
               setQuery(e.target.value);
               setOpen(true);
@@ -68,7 +69,7 @@ export function EntityPicker({ label, value, onChange }: { label: string; value:
                       setOpen(false);
                     }}
                   >
-                    {r.displayName} <span className="text-xs text-[var(--color-muted)]">({r.entityType.replace(/_/g, " ")})</span>
+                    {r.displayName} <span className="text-xs text-[var(--color-muted)]">({ENTITY_TYPE_LABEL_ID[r.entityType as keyof typeof ENTITY_TYPE_LABEL_ID] ?? r.entityType})</span>
                   </button>
                 </li>
               ))}

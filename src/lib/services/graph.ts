@@ -45,7 +45,7 @@ function passesFilters(
 // the moment any hard cap is hit.
 export async function getSubgraph(startEntityId: string, opts: GraphQueryOptions = {}): Promise<SubgraphResult> {
   const start = await prisma.entity.findUnique({ where: { id: startEntityId } });
-  if (!start) throw new ApiError("NOT_FOUND", "Entity not found.", 404);
+  if (!start) throw new ApiError("NOT_FOUND", "Entitas tidak ditemukan.", 404);
 
   const asOfDate = opts.asOfDate ?? new Date();
   const maxDepth = clampDepth(opts.depth);

@@ -17,8 +17,8 @@ export default async function EvidencePage({ searchParams: searchParamsPromise }
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-[var(--color-text)]">Evidence</h1>
-        <p className="text-sm text-[var(--color-muted)]">{result.total} evidence records</p>
+        <h1 className="text-xl font-semibold text-[var(--color-text)]">Bukti Pendukung</h1>
+        <p className="text-sm text-[var(--color-muted)]">{result.total} data bukti</p>
       </div>
 
       <EvidenceStatusFilter />

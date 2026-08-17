@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EntityPicker } from "@/components/entities/EntityPicker";
 import { api, ClientApiError } from "@/lib/apiClient";
+import { RELATIONSHIP_TYPE_LABEL_ID } from "@/lib/id";
 
 interface EntityOption {
   id: string;
@@ -46,7 +47,7 @@ export default function RelationshipSearchPage() {
       setResult(res);
       setSearched(true);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Search failed.");
+      setError(err instanceof ClientApiError ? err.message : "Pencarian gagal.");
     } finally {
       setLoading(false);
     }
@@ -54,30 +55,30 @@ export default function RelationshipSearchPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="mb-1 text-xl font-semibold text-[var(--color-text)]">Connection Search</h1>
-      <p className="mb-6 text-sm text-[var(--color-muted)]">Find how two entities are connected, across any relationship type.</p>
+      <h1 className="mb-1 text-xl font-semibold text-[var(--color-text)]">Cari Koneksi</h1>
+      <p className="mb-6 text-sm text-[var(--color-muted)]">Temukan bagaimana dua entitas terhubung, melalui jenis hubungan apa pun.</p>
 
       <Card className="mb-6">
         <div className="flex flex-col gap-4">
-          <EntityPicker label="From" value={source} onChange={setSource} />
-          <EntityPicker label="To" value={target} onChange={setTarget} />
+          <EntityPicker label="Dari" value={source} onChange={setSource} />
+          <EntityPicker label="Ke" value={target} onChange={setTarget} />
           {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
           <Button onClick={handleSearch} disabled={!source || !target || loading} className="self-start">
-            {loading ? "Searching..." : "Find Connection"}
+            {loading ? "Mencari..." : "Cari Koneksi"}
           </Button>
         </div>
       </Card>
 
       {searched && (
         <Card>
-          <CardHeader title="Result" />
+          <CardHeader title="Hasil" />
           {!result || result.path.length === 0 ? (
             source && target && source.id === target.id ? (
-              <p className="text-sm text-[var(--color-muted)]">Same entity selected.</p>
+              <p className="text-sm text-[var(--color-muted)]">Entitas yang dipilih sama.</p>
             ) : (
               <p className="text-sm text-[var(--color-muted)]">
-                No connection found within the bounded search depth. They may not be connected, or the connection may be beyond
-                the traversal limit.
+                Tidak ditemukan koneksi dalam batas kedalaman pencarian. Kedua entitas mungkin tidak terhubung, atau koneksinya
+                berada di luar batas penelusuran.
               </p>
             )
           ) : (
@@ -86,7 +87,7 @@ export default function RelationshipSearchPage() {
               {result.path.map((step) => (
                 <li key={step.relationship.id} className="text-sm">
                   <span className="text-[var(--color-muted)]">
-                    {step.direction === "forward" ? "→" : "←"} {step.relationship.relationshipType.replace(/_/g, " ")}
+                    {step.direction === "forward" ? "→" : "←"} {RELATIONSHIP_TYPE_LABEL_ID[step.relationship.relationshipType as keyof typeof RELATIONSHIP_TYPE_LABEL_ID] ?? step.relationship.relationshipType}
                     {step.relationship.ownershipPercentage !== null ? ` (${step.relationship.ownershipPercentage}%)` : ""}{" "}
                     <Badge status={step.relationship.status} />
                   </span>
@@ -95,11 +96,11 @@ export default function RelationshipSearchPage() {
                     {step.direction === "forward" ? step.relationship.target.displayName : step.relationship.source.displayName}
                   </Link>{" "}
                   <Link href={`/relationships/${step.relationship.id}`} className="text-xs text-[var(--color-muted)] hover:underline">
-                    (view relationship)
+                    (lihat hubungan)
                   </Link>
                 </li>
               ))}
-              <li className="text-sm text-[var(--color-muted)]">Path length: {result.path.length}</li>
+              <li className="text-sm text-[var(--color-muted)]">Panjang jalur: {result.path.length}</li>
             </ol>
           )}
         </Card>

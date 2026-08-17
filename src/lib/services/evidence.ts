@@ -19,7 +19,7 @@ export interface AddEvidenceInput {
 export async function addEvidence(relationshipId: string, input: AddEvidenceInput, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const relationship = await tx.relationship.findUnique({ where: { id: relationshipId } });
-    if (!relationship) throw new ApiError("NOT_FOUND", "Relationship not found.", 404);
+    if (!relationship) throw new ApiError("NOT_FOUND", "Hubungan tidak ditemukan.", 404);
 
     const evidence = await tx.evidence.create({
       data: {
@@ -42,7 +42,7 @@ export async function addEvidence(relationshipId: string, input: AddEvidenceInpu
       action: "EVIDENCE_ADDED",
       userId: actorUserId,
       newValue: evidence,
-      reason: `Attached to relationship ${relationshipId}.`,
+      reason: `Dilampirkan ke hubungan ${relationshipId}.`,
     });
     return evidence;
   });
@@ -51,9 +51,9 @@ export async function addEvidence(relationshipId: string, input: AddEvidenceInpu
 export async function verifyEvidence(id: string, actorUserId: string) {
   return prisma.$transaction(async (tx) => {
     const before = await tx.evidence.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Evidence not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Bukti tidak ditemukan.", 404);
     if (before.verificationStatus === "VERIFIED") {
-      throw new ApiError("INVALID_STATE", "Evidence is already verified.", 409);
+      throw new ApiError("INVALID_STATE", "Bukti sudah terverifikasi.", 409);
     }
     const after = await tx.evidence.update({
       where: { id },
@@ -73,11 +73,11 @@ export async function verifyEvidence(id: string, actorUserId: string) {
 
 export async function rejectEvidence(id: string, reason: string, actorUserId: string) {
   if (!reason || reason.trim().length === 0) {
-    throw new ApiError("VALIDATION_ERROR", "A reason is required to reject evidence.");
+    throw new ApiError("VALIDATION_ERROR", "Alasan wajib diisi untuk menolak bukti.");
   }
   return prisma.$transaction(async (tx) => {
     const before = await tx.evidence.findUnique({ where: { id } });
-    if (!before) throw new ApiError("NOT_FOUND", "Evidence not found.", 404);
+    if (!before) throw new ApiError("NOT_FOUND", "Bukti tidak ditemukan.", 404);
     const after = await tx.evidence.update({
       where: { id },
       data: { verificationStatus: "REJECTED", verifiedBy: actorUserId, verifiedAt: new Date() },

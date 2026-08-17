@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { EVIDENCE_VERIFICATION_STATUSES } from "@/lib/enums";
+import { EVIDENCE_STATUS_LABEL_ID } from "@/lib/id";
 
 export function EvidenceStatusFilter() {
   const router = useRouter();
@@ -16,11 +17,11 @@ export function EvidenceStatusFilter() {
   }
 
   return (
-    <select className="input max-w-[200px]" value={searchParams.get("status") ?? ""} onChange={(e) => setStatus(e.target.value)}>
-      <option value="">All statuses</option>
+    <select className="input max-w-[200px]" value={searchParams.get("status") ?? ""} onChange={(e) => setStatus(e.target.value)} aria-label="Status Verifikasi">
+      <option value="">Semua Status</option>
       {EVIDENCE_VERIFICATION_STATUSES.map((s) => (
         <option key={s} value={s}>
-          {s}
+          {EVIDENCE_STATUS_LABEL_ID[s]}
         </option>
       ))}
     </select>

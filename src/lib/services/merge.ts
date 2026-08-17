@@ -19,7 +19,7 @@ export async function mergeEntities(
   actorUserId: string
 ) {
   if (survivingEntityId === mergedEntityId) {
-    throw new ApiError("VALIDATION_ERROR", "Cannot merge an entity into itself.");
+    throw new ApiError("VALIDATION_ERROR", "Entitas tidak dapat digabungkan ke dirinya sendiri.");
   }
 
   return prisma.$transaction(async (tx) => {
@@ -27,13 +27,13 @@ export async function mergeEntities(
       tx.entity.findUnique({ where: { id: survivingEntityId } }),
       tx.entity.findUnique({ where: { id: mergedEntityId } }),
     ]);
-    if (!survivor) throw new ApiError("NOT_FOUND", "Surviving entity not found.", 404);
-    if (!merged) throw new ApiError("NOT_FOUND", "Entity to merge not found.", 404);
+    if (!survivor) throw new ApiError("NOT_FOUND", "Entitas utama tidak ditemukan.", 404);
+    if (!merged) throw new ApiError("NOT_FOUND", "Entitas yang akan digabungkan tidak ditemukan.", 404);
     if (survivor.status === "MERGED") {
-      throw new ApiError("INVALID_STATE", "Surviving entity is itself merged into another entity.", 409);
+      throw new ApiError("INVALID_STATE", "Entitas utama telah digabungkan ke entitas lain.", 409);
     }
     if (merged.status === "MERGED") {
-      throw new ApiError("INVALID_STATE", "This entity has already been merged.", 409);
+      throw new ApiError("INVALID_STATE", "Entitas ini sudah pernah digabungkan sebelumnya.", 409);
     }
 
     const updated = await tx.entity.update({
