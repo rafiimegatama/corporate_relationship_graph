@@ -1,0 +1,156 @@
+# Runs the whole system with nothing installed on the host except Docker —
+# no local PostgreSQL, no local Node needed either. Office server/mini-PC:
+# `docker compose up -d`, staff reach it via that machine's IP over HTTPS
+# through Caddy (CLAUDE.md §4/§6, docs/DEPLOYMENT.md).
+#
+# Override POSTGRES_PASSWORD and SESSION_SECRET before any real/production
+# use — the defaults below are dev-only placeholders.
+#
+# All images are pinned by digest (image:tag@sha256:...), not just tag —
+# verified live via `docker pull` + `docker inspect ... --format='{{index
+# .RepoDigests 0}}'` at build time, not copied from another repo. To
+# refresh a pin deliberately, re-run that same pull+inspect and update both
+# this file and the Dockerfile (node:20-alpine appears in 4 stages there)
+# together, then re-verify `docker compose config` + `docker build`.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+    restart: unless-stopped
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "2"
+    environment:
+      POSTGRES_USER: crg_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_only}
+      POSTGRES_DB: corporate_relationship_graph
+    # Bound to 127.0.0.1 only — the app container reaches Postgres via the
+    # internal Compose network (db:5432). This mapping exists solely for
+    # occasional host-side debugging (psql from the server itself), never a
+    # LAN-wide publish.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crg_app -d corporate_relationship_graph"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: corporate-relationship-graph-app:${APP_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 1024m
+          cpus: "2"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://crg_app:${POSTGRES_PASSWORD:-changeme_dev_only}@db:5432/corporate_relationship_graph?schema=public
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set in .env — see .env.example}
+      # Defaults to false — flip to true in .env only after confirming the
+      # `caddy` service's TLS is actually reachable, otherwise the session
+      # cookie is silently dropped on plain-HTTP requests and staff can't
+      # log in.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GRAPH_MAX_DEPTH: ${GRAPH_MAX_DEPTH:-4}
+      GRAPH_MAX_NODES: ${GRAPH_MAX_NODES:-200}
+      GRAPH_MAX_EDGES: ${GRAPH_MAX_EDGES:-500}
+    # Host-only (127.0.0.1) — `caddy` (internal Compose network, app:3000)
+    # is the only LAN-facing path to the app. This mapping exists solely
+    # for host-side debugging.
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      # GET /api/health is unauthenticated on purpose (bypasses session
+      # middleware) so Docker can probe it, and confirms both "process is
+      # up" AND "can reach the DB" — a plain container-running check alone
+      # would miss a DB-connectivity failure while the process still looks
+      # healthy.
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # LAN-facing TLS front door. Reverse-proxies to the app over the internal
+  # Compose network (app:3000) — the app's own port mapping above is
+  # host-only, so this is the only way anything on the LAN reaches the app.
+  caddy:
+    image: caddy:2-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    restart: unless-stopped
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+          cpus: "0.5"
+    depends_on:
+      - app
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Scheduled Postgres dump + rotation + gzip via a maintained image, not a
+  # hand-rolled cron+pg_dump script. Bind-mounted (not a named volume) so
+  # staff can copy dump files straight from the host filesystem onto a USB
+  # drive or network share for off-machine backup — this does NOT automate
+  # that off-machine copy step (deliberately: no cloud/NAS integration).
+  backup:
+    image: prodrigestivill/postgres-backup-local:16-alpine@sha256:08e7b70879af45a89305b91f4600cfbc88da2419a65948df870cddb082b8cf83
+    restart: unless-stopped
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: corporate_relationship_graph
+      POSTGRES_USER: crg_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_only}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 14
+      BACKUP_KEEP_WEEKS: 8
+      BACKUP_KEEP_MONTHS: 6
+      # -Z1 (gzip) and --schema=public are the image's defaults, restated
+      # here because setting POSTGRES_EXTRA_OPTS replaces them entirely.
+      # --clean --if-exists makes the dump idempotent: it DROPs each object
+      # (IF EXISTS) before recreating it, so `gunzip | psql` restores
+      # cleanly whether the target database is empty OR already has the
+      # schema — verified via scripts/restore-drill.sh. Without this, a
+      # plain dump only restores cleanly into a truly empty database and
+      # silently loses rows (FK-order/constraint conflicts) when restored
+      # over an existing schema — a real failure caught by the restore
+      # drill, not assumed.
+      POSTGRES_EXTRA_OPTS: "-Z1 --schema=public --clean --if-exists"
+    volumes:
+      - ./backups/db:/backups
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

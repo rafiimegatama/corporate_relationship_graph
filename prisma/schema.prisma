@@ -1,0 +1,183 @@
+// ================================================================
+// Prisma schema — canonical domain model for Corporate Relationship Graph.
+// See docs/DOMAIN_MODEL.md and docs/RELATIONSHIP_SEMANTICS.md for the
+// decisions behind each field. CHECK constraints and triggers are not
+// expressible in Prisma's schema language — they live as raw SQL in
+// prisma/migrations/20260817000000_init/migration.sql (added after
+// `prisma migrate diff`), which this schema must stay in sync with.
+// "Enum-like" string fields are documented per field here; the
+// authoritative constraint is the DB CHECK in that migration.
+// ================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------
+// Entity — a person, company, or other legal/organizational actor.
+// entityType: PERSON | COMPANY | LEGAL_ENTITY | ORGANIZATION | FOUNDATION
+//             | ASSOCIATION | TRUST | OTHER
+// status:     ACTIVE | INACTIVE | MERGED
+// ----------------------------------------------------------------
+model Entity {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entityType         String   @map("entity_type")
+  displayName        String   @map("display_name")
+  legalName          String?  @map("legal_name")
+  status             String   @default("ACTIVE")
+  // Single generic identity field (KTP/NPWP/company registration number) —
+  // deliberately not split into multiple ID-type fields; minimize PII per
+  // CLAUDE.md §5G. Free text, not validated against a specific ID scheme.
+  identityNumber     String?  @map("identity_number")
+  externalSystem     String?  @map("external_system")
+  externalEntityId   String?  @map("external_entity_id")
+  externalUrl        String?  @map("external_url")
+  notes              String?
+  // Set when status = MERGED (Section 22). The merged-away entity is never
+  // deleted — it points at the surviving canonical entity so old
+  // relationships/evidence/audit history stay resolvable.
+  mergedIntoEntityId String?  @map("merged_into_entity_id") @db.Uuid
+  createdBy          String   @map("created_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @default(now()) @map("updated_at")
+
+  mergedInto Entity?  @relation("EntityMerge", fields: [mergedIntoEntityId], references: [id])
+  mergedFrom Entity[] @relation("EntityMerge")
+
+  relationshipsAsSource Relationship[] @relation("SourceEntity")
+  relationshipsAsTarget Relationship[] @relation("TargetEntity")
+
+  @@index([entityType])
+  @@index([status])
+  @@index([displayName])
+  @@index([externalSystem, externalEntityId])
+  @@map("entity")
+}
+
+// ----------------------------------------------------------------
+// Relationship — the canonical legal-relationship edge. Every graph edge,
+// ownership fact, and timeline entry derives from this one table.
+// relationshipType: SHAREHOLDER_OF | DIRECTOR_OF | COMMISSIONER_OF
+//                    | REPRESENTS | BENEFICIAL_OWNER_OF | RELATED_TO
+// status:           UNVERIFIED | UNDER_REVIEW | VERIFIED | REJECTED | SUPERSEDED
+// See docs/RELATIONSHIP_SEMANTICS.md for per-type rules (ownership-%
+// allowed, transitivity, concurrency, evidence requirement).
+// ----------------------------------------------------------------
+model Relationship {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceEntityId      String    @map("source_entity_id") @db.Uuid
+  targetEntityId      String    @map("target_entity_id") @db.Uuid
+  relationshipType    String    @map("relationship_type")
+  status              String    @default("UNVERIFIED")
+  ownershipPercentage Decimal?  @map("ownership_percentage") @db.Decimal(5, 2)
+  effectiveFrom       DateTime  @map("effective_from") @db.Date
+  effectiveTo         DateTime? @map("effective_to") @db.Date
+  notes               String?
+  createdBy           String    @map("created_by")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @map("updated_at")
+  verifiedBy          String?   @map("verified_by")
+  verifiedAt          DateTime? @map("verified_at")
+  rejectedReason      String?   @map("rejected_reason")
+
+  // At most one successor may supersede a given relationship (@unique on
+  // the FK makes this a one-to-one self relation) — see
+  // src/lib/services/relationship.ts supersedeRelationship().
+  supersedesRelationshipId String?       @unique @map("supersedes_relationship_id") @db.Uuid
+  supersedes               Relationship? @relation("RelationshipSupersession", fields: [supersedesRelationshipId], references: [id])
+  supersededBy             Relationship? @relation("RelationshipSupersession")
+
+  source Entity @relation("SourceEntity", fields: [sourceEntityId], references: [id])
+  target Entity @relation("TargetEntity", fields: [targetEntityId], references: [id])
+
+  evidence Evidence[]
+
+  @@index([sourceEntityId])
+  @@index([targetEntityId])
+  @@index([relationshipType])
+  @@index([status])
+  @@index([effectiveFrom])
+  @@index([effectiveTo])
+  @@index([sourceEntityId, targetEntityId])
+  // Ownership traversal walks "who owns this target" repeatedly —
+  // composite index matches that access pattern exactly.
+  @@index([targetEntityId, relationshipType, status])
+  @@map("relationship")
+}
+
+// ----------------------------------------------------------------
+// Evidence — supports a relationship. References an external document
+// system (e.g. notarist-rag) rather than storing files. A relationship can
+// have zero evidence while UNVERIFIED, but service-layer rules require at
+// least one VERIFIED evidence row before a relationship can become VERIFIED
+// for evidence-required types (docs/RELATIONSHIP_SEMANTICS.md).
+// verificationStatus: UNVERIFIED | VERIFIED | REJECTED
+// ----------------------------------------------------------------
+model Evidence {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  relationshipId     String    @map("relationship_id") @db.Uuid
+  documentReference  String?   @map("document_reference")
+  documentType       String?   @map("document_type")
+  documentNumber     String?   @map("document_number")
+  documentDate       DateTime? @map("document_date") @db.Date
+  pageNumber         Int?      @map("page_number")
+  externalSystem     String?   @map("external_system")
+  externalDocumentId String?   @map("external_document_id")
+  externalUrl        String?   @map("external_url")
+  verificationStatus String    @default("UNVERIFIED") @map("verification_status")
+  verifiedBy         String?   @map("verified_by")
+  verifiedAt         DateTime? @map("verified_at")
+  notes              String?
+  createdBy          String    @map("created_by")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  relationship Relationship @relation(fields: [relationshipId], references: [id])
+
+  @@index([relationshipId])
+  @@index([verificationStatus])
+  @@map("evidence")
+}
+
+// ----------------------------------------------------------------
+// AuditLog — immutable append-only log for material mutations. DB trigger
+// (prevent_update_delete) blocks UPDATE/DELETE at the database level, not
+// just in application code. This is the ONE audit mechanism in this repo —
+// do not add a second.
+// ----------------------------------------------------------------
+model AuditLog {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id") @db.Uuid
+  action        String
+  userId        String   @map("user_id")
+  occurredAt    DateTime @default(now()) @map("occurred_at")
+  previousValue Json?    @map("previous_value")
+  newValue      Json?    @map("new_value")
+  reason        String?
+
+  @@index([entityType, entityId, occurredAt])
+  @@map("audit_log")
+}
+
+// ----------------------------------------------------------------
+// Staff — minimal local auth. role: VIEWER | EDITOR | VERIFIER | ADMIN
+// (see src/lib/permissions.ts for the deterministic role -> action map).
+// status: ACTIVE | INACTIVE
+// ----------------------------------------------------------------
+model Staff {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  pinHash   String   @map("pin_hash")
+  pinSalt   String   @map("pin_salt")
+  role      String   @default("VIEWER")
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@map("staff")
+}

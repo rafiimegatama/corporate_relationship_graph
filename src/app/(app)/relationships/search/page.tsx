@@ -1,0 +1,109 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { EntityPicker } from "@/components/entities/EntityPicker";
+import { api, ClientApiError } from "@/lib/apiClient";
+
+interface EntityOption {
+  id: string;
+  displayName: string;
+  entityType: string;
+}
+
+interface PathStep {
+  relationship: {
+    id: string;
+    relationshipType: string;
+    status: string;
+    ownershipPercentage: number | null;
+    source: EntityOption;
+    target: EntityOption;
+  };
+  direction: "forward" | "backward";
+}
+
+// Section 17: "How is Jane Doe connected to PT ABC?" — generic connectivity
+// across any relationship type, distinct from the ownership-percentage-only
+// chains shown on the Ownership page.
+export default function RelationshipSearchPage() {
+  const [source, setSource] = useState<EntityOption | null>(null);
+  const [target, setTarget] = useState<EntityOption | null>(null);
+  const [result, setResult] = useState<{ path: PathStep[] } | null>(null);
+  const [searched, setSearched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSearch() {
+    if (!source || !target) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get<{ path: PathStep[] } | null>(`/api/graph/path?source=${source.id}&target=${target.id}`);
+      setResult(res);
+      setSearched(true);
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : "Search failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="max-w-2xl">
+      <h1 className="mb-1 text-xl font-semibold text-[var(--color-text)]">Connection Search</h1>
+      <p className="mb-6 text-sm text-[var(--color-muted)]">Find how two entities are connected, across any relationship type.</p>
+
+      <Card className="mb-6">
+        <div className="flex flex-col gap-4">
+          <EntityPicker label="From" value={source} onChange={setSource} />
+          <EntityPicker label="To" value={target} onChange={setTarget} />
+          {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
+          <Button onClick={handleSearch} disabled={!source || !target || loading} className="self-start">
+            {loading ? "Searching..." : "Find Connection"}
+          </Button>
+        </div>
+      </Card>
+
+      {searched && (
+        <Card>
+          <CardHeader title="Result" />
+          {!result || result.path.length === 0 ? (
+            source && target && source.id === target.id ? (
+              <p className="text-sm text-[var(--color-muted)]">Same entity selected.</p>
+            ) : (
+              <p className="text-sm text-[var(--color-muted)]">
+                No connection found within the bounded search depth. They may not be connected, or the connection may be beyond
+                the traversal limit.
+              </p>
+            )
+          ) : (
+            <ol className="flex flex-col gap-2 border-l-2 border-[var(--color-border)] pl-4">
+              <li className="text-sm font-medium">{source?.displayName}</li>
+              {result.path.map((step) => (
+                <li key={step.relationship.id} className="text-sm">
+                  <span className="text-[var(--color-muted)]">
+                    {step.direction === "forward" ? "→" : "←"} {step.relationship.relationshipType.replace(/_/g, " ")}
+                    {step.relationship.ownershipPercentage !== null ? ` (${step.relationship.ownershipPercentage}%)` : ""}{" "}
+                    <Badge status={step.relationship.status} />
+                  </span>
+                  <br />
+                  <Link href={`/entities/${step.direction === "forward" ? step.relationship.target.id : step.relationship.source.id}`} className="font-medium text-[var(--color-primary)] hover:underline">
+                    {step.direction === "forward" ? step.relationship.target.displayName : step.relationship.source.displayName}
+                  </Link>{" "}
+                  <Link href={`/relationships/${step.relationship.id}`} className="text-xs text-[var(--color-muted)] hover:underline">
+                    (view relationship)
+                  </Link>
+                </li>
+              ))}
+              <li className="text-sm text-[var(--color-muted)]">Path length: {result.path.length}</li>
+            </ol>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}

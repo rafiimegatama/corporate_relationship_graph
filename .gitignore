@@ -1,0 +1,15 @@
+node_modules
+.next
+tsconfig.tsbuildinfo
+.env
+.env.local
+.env.test
+.env.test.local
+backups/
+*.log
+.DS_Store
+# Playwright E2E output (regenerated per run)
+/test-results
+/playwright-report
+/.last-run
+

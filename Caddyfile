@@ -1,0 +1,26 @@
+# LAN-only TLS front door. `tls internal` makes Caddy generate and use its
+# own local Certificate Authority (stored in the `caddy_data` volume,
+# persists across restarts) instead of requesting a public cert —
+# appropriate since staff reach this by the server's LAN IP or a LAN
+# hostname, not a public domain, and the office has no internet-facing
+# surface to run ACME/Let's Encrypt against (CLAUDE.md's on-prem/LAN-only
+# deployment model).
+#
+# `:443` matches any Host header, so this works whether staff type the
+# server's IP or a LAN hostname.
+
+:80 {
+	redir https://{host}{uri} 308
+}
+
+:443 {
+	# `on_demand` is required (not just `tls internal`) because this block
+	# has no fixed hostname — without it, Caddy has no certificate to offer
+	# for an unrecognized SNI/IP and the handshake fails outright. Safe to
+	# leave unrestricted here (no `ask`/allowlist) since this is LAN-only,
+	# not internet-facing.
+	tls internal {
+		on_demand
+	}
+	reverse_proxy app:3000
+}
